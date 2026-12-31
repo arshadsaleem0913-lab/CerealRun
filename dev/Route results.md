@@ -20,7 +20,7 @@ The table counts successful automated crossings in offline Chrome. Each run bega
 
 Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 final runs cleared at the first starting phase. Each high route had to visit both intermediate platforms and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
 
-Average crossing times were 7.30 s above, 9.55 s through the shortcut, 11.25 s on the road and 11.79 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
+Average crossing times were 7.30 s above, 9.55 s through the shortcut, 11.26 s on the road and 11.79 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
 
 Separate full-length runs went from spawn through the exit gate in each world using the middle path on seed 5. The player crossed moving platforms, hazards and the new stretch under normal stamina, one-hit death and laser rules. The Crimson Ascent run encountered all three charm heights.
 
@@ -30,6 +30,12 @@ Separate full-length runs went from spawn through the exit gate in each world us
 - Held jumps peaked at 1.12 m and taps at 0.61 m on a level Bone Waste landing. The player could sprint while winded, jump late or buffer a jump, reverse direction in flight, ride moving supports, fall through a fading span and resume normal stamina after leaving the high route.
 - Discrete keyboard events in the standalone game cleared both high lines in The Bone Waste on seeds 3, 5, 8 and 11 at difficulty 1.8. The controller adjusted its steering every 100 ms.
 - Before the main-floor attack update, Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 362, 335 and 328 draw calls on approach, above and below. The earlier parkour build counted 344, 289 and 282 at the same three views. The additional hazards increased triangle counts by less than 1% in these views. Median times for the route update and collision queries were 6.7, 7.3 and 5.4 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
+
+## Leaping skulls in The Bone Waste
+
+Across both gaps, seeds 3, 5, 8 and 11, difficulty values 0, 1.2 and 2.2, and 40, 60 and 90 Hz updates, the test runner cleared 216 jumps and 216 slides. It ran, sprinted or approached winded and reacted either immediately or after 180 ms. All 432 wrong or missing inputs resulted in a skull hit. An earlier version caught 48 delayed jumps at slower speeds. Starting the leap earlier and narrowing its collision depth fixed those cases.
+
+Offline Chrome cleared both attacks with keyboard events and with emulated multitouch while steering forward. The keyboard test also confirmed that missing either dodge was lethal. A full seed 5 keyboard replay cleared The Bone Waste in 31.825 s and entered The Black Tide. These are automated runs. The touch controls have not been tested on a physical phone.
 
 ## Swimming, bike and sandworm
 

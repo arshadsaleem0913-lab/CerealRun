@@ -1,5 +1,7 @@
 // Last bend in the surface road and the flyover. Distances are in crossing
 // coordinates. Keep the ramp (x >= 2.25), vent and high return lanes open.
+import {planSkulls,moveSkulls,skullHit} from './skullGate.js';
+
 export function planCrossingTraps(r,random){
   const gate=46.8+random.range(-.45,.45);
   const end=r.length-random.range(8.6,9.6);
@@ -26,6 +28,7 @@ export function planCrossingTraps(r,random){
     add('high',side>0?7.99:-12.58,side>0?12.58:-7.99,r.last-1.24,r.high).side=side;
   }
   r.crossingTraps={gate,end,split,leftHigh,traps,offset};
+  if(r.biome==='desert')planSkulls(r);
 }
 
 export function moveCrossingTraps(r,t,p,u,x){
@@ -42,6 +45,7 @@ export function moveCrossingTraps(r,t,p,u,x){
       o.dz=.27;
     }
   }
+  if(r.skulls)moveSkulls(r,t,p,u,x);
   if(!p || p.dead)return;
   const onRoad=p.y>-.1 && p.y<2.2 && !p.launch?.fired && x<2.25;
   const cue=p.parkour && Math.abs(x)>7.97 && u>r.last-16 && u<r.last-1?'sky':
@@ -59,7 +63,7 @@ export function crossingHit(r,x,y,u,height){
     if(Math.abs(u-o.u)>o.dz+.24 || x<o.x0+o.dx-.22 || x>o.x1+o.dx+.22)continue;
     if(y+height>o.low && y<o.top)return o.kind==='guard'?'roadGuard':'sweepRoute';
   }
-  return null;
+  return r.skulls?skullHit(r,x,y,u,height):null;
 }
 
 export function crossingHint(r,p,u,x,touch){
@@ -76,7 +80,10 @@ export function crossingHint(r,p,u,x,touch){
   }
   if(u>32.1 && u<37.6 && (x<1.85 || x>4.9))return 'Jump or move through the gap';
   if(x>2.2)return '';
-  if(u>38.47 && u<c.gate+.48)return 'Run between the moving pillars';
+  if(u>38.47 && u<c.gate+.48){
+    if(r.skulls)return 'Aim between the frames';
+    return 'Run between the moving pillars';
+  }
   if(u>c.gate+.48 && u<c.end+.5 && x>-8.3){
     const leftHigh=c.leftHigh===(r.sign>0);
     return leftHigh?'Left duck   ·   Right jump':'Left jump   ·   Right duck';

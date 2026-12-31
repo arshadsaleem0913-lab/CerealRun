@@ -34,6 +34,11 @@ export class Sound {
     this.tone(94,112,.51,.078*v,'triangle',0,0,.077,p);
     this.hiss(370,490,.51,.095*v,4,0,.097,p);
   }
+  boneLeap(v,p){
+    this.hiss(3350,135,.46,.52*v,1.1,1,.005,p);
+    this.tone(145,44,.40,.51*v,'triangle',1,0,.009,p);
+    for(let i=0;i<4;i++)this.hiss(810+i*390,300,.084,.37*v,4.1,1,.002,p,i*.042);
+  }
   wakeRush(v,p) {
     this.hiss(180,1450,.88,.78*v,.74,2,.22,p);
     this.tone(96,43,.76,.68*v,'triangle',2,0,.13,p);

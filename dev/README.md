@@ -36,6 +36,10 @@ These encounters replace the opening barricade and sweep on the main floor. The 
 | The Endless Loom | Loose spool | Jump the thread |
 | The Dead Signal | Tall data block | Jump the low blocks |
 
+### Bone Waste skulls
+
+After the sandworm, both gaps between the moving frames get the same attack. The two skulls flanking your lane spring together and the third covers the other opening. Watch for blue eyes and downward arrows to slide or red eyes and upward arrows to jump. Use a fresh C, Left Ctrl or Crouch press on **Slide now**. Even a winded runner can slide under the 0.94 m clearance. On **Jump now**, hold Space or Jump. Stay between the frames after the skulls pass.
+
 ### Drowned Wood blooms
 
 The first two surface barricades in The Drowned Wood are replaced by a hanging bloom and a lateral bite. Watch for the amber warning and listen for the rustle. The jaws and HUD turn blue as the attack locks. Tap C, Left Ctrl or Crouch within the next 0.43 s. This timed dodge works without sprinting or stamina. A slide lowers the player to 0.80 m, below the 0.92 m bite. A held crouch alone is 1.04 m tall. A quick sidestep can also leave the locked bite area.
@@ -78,6 +82,8 @@ Run the following from this directory with Chrome installed. Browser tests use a
 - `node road-attacks.mjs` tests every charge and second pass, sound triggers, aim lock, missed and timed responses, and isolation from other routes.
 - `node road-view.mjs` checks the prompts in offline Chrome. Supply an output directory to save first-person views and optionally list the world IDs to test.
 - `node road.mjs` checks the outer edges of the road, moving pillars, fatal bar contacts, slide speed and jump cancellation.
+- `node skulls.mjs` tests both Bone Waste lanes at three speeds, three difficulties and three frame rates. It checks early and delayed responses, incorrect dodges, missed inputs, sound and vertical clearance.
+- `node skull-view.mjs` checks both skull warnings, keyboard dodges and missed inputs in the offline HTML. Pass an output directory to save first-person screenshots. The touch suite tests the corresponding button cues and dodges.
 - `node wood-bridge.mjs` compares the rendered trunk bounds with their support, samples across each log and jumps the breaks at three tick rates with moving rams.
 - `node movement.mjs` tests depleted stamina, buffered and late jumps, air reversal, moving platforms, disappearing spans, falls and laser contact.
 - `node parkour.mjs 100` runs all three routes and recovery cases over 100 seeds per world with the generated collision data. It checks the tells, damage and evasions for each new attack. This test skips rendering and unrelated actors.

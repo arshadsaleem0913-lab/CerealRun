@@ -190,5 +190,33 @@ try{
   assert(airborne.riding && airborne.vx>6 && airborne.y>.8 && !airborne.dead);
   await touch('touchCancel');
   console.log('Touch rise, dive, auto-drive, steering and bike jump passed');
+  // Run between the frames and use only the button that lights up at takeoff.
+  for(const [seed,key] of [[5,'crouch'],[8,'jump']]){
+    await page.evaluate(async seed=>{
+      const g=GAME;
+      await g.need('desert');
+      g.snap({b:'desert',seed});
+      const r=g.cur.route;
+      g.put({x:-3.16*r.sign,z:r.origin-r.crossingTraps.gate+8.35,y:0});
+      g.p.ground=true;g.p.vz=-9;
+    },seed);
+    await touch('touchStart',{...running,y:304});
+    await touch('touchMove',running);
+    const cue=await page.evaluate(key=>{
+      const g=GAME;
+      for(let j=0;j<100 && g.cur.route.skulls.age<.12;j++)g.hud(g.step(1/60));
+      return [document.getElementById('action').textContent,document.getElementById(key).classList.contains('roadCue')];
+    },key);
+    assert.deepEqual(cue,[key==='jump'?'Jump now':'Slide now',true]);
+    const button=key==='jump'?jump:{id:2,x:rects[3].x+37,y:rects[3].y+37};
+    await touch('touchStart',running,button);
+    if(key==='crouch')await touch('touchEnd',button);
+    const pass=await tick(18);
+    assert(!pass.dead && (key==='jump'?pass.y>.65:await page.evaluate(()=>GAME.p.height===.8)));
+    const clear=await tick(16);
+    assert(!clear.dead && await page.evaluate(()=>GAME.cur.route.u(GAME.p.z)>GAME.cur.route.crossingTraps.gate));
+    await touch('touchCancel');
+    console.log('Leaping skulls',key,'passed');
+  }
   assert.equal(errors.length,0);
 }finally{await browser.close()}

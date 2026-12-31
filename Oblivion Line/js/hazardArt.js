@@ -1,3 +1,4 @@
+import {dressSkulls} from './skullArt.js';
 import {armRoad} from './roadArt.js';
 import { THREE as T, MDL, FAR, clamp } from './core.js';
 
@@ -22,7 +23,7 @@ export function armEncounters(r,kit){
     const g=o.body=group(o.x,o.y,o.u), w=o.x1-o.x0;
     if(o.kind==='guard'){
       mesh(g,cube,dark,0,0,-.18,w,2.91,.4);
-      prop(g,idol,world==='desert'?pale:deck,w*.92,2.82,.77);
+      if(!r.skulls)prop(g,idol,deck,w*.92,2.82,.77);
       for(const sign of [-1,1]){
         mesh(g,cube,red,sign*(w/2-.05),0,.15,.082,2.96,.32);
         mesh(g,cube,glow,0,sign*1.41,.22,w,.078,.42);
@@ -164,6 +165,7 @@ export function armEncounters(r,kit){
       for(let i=-1;i<=1;i++)mesh(g,cube,red,i*.77,0,.54,.09,2.62,.07);
     }
   }
+  const skulls=r.skulls && dressSkulls(r,{...kit,prop});
   const road=r.incoming && armRoad(r,{...kit,prop});
   return (t,p,dt)=>{
     road?.(t,dt,p);
@@ -174,6 +176,7 @@ export function armEncounters(r,kit){
       g.position.set(o.x+o.dx,(o.low+o.top)/2,-o.u);
       if(o.kind!=='guard')g.scale.y=o.top-o.low;
     }
+    skulls?.(t,dt,p);
     for(const o of r.attacks){
       const g=o.body,m=o.marker;
       const near=Math.abs(u-o.u)<39 && (!p || (o.sky?p.y>1:p.y<0));

@@ -86,6 +86,11 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
         if(pass.action==='jump' && pass.eta>0 && p.ground)jump=true;
       }
     }
+    const skull=r.skullCue;
+    if(skull?.called && skull.eta>0){
+      if(skull.action==='duck')duck=true;
+      else if(p.ground)jump=true;
+    }
     if(s.warning?.eta<=.48 && p.y>-.6 && p.y<2){
       if(s.warning.type==='high')duck=true;
       if(s.warning.type==='low' && s.warning.eta<.32 && p.ground)jump=true;

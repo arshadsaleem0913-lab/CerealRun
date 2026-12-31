@@ -38,6 +38,7 @@ for(const world of ORDER){
   }
   start(0,c.gate-6);run(55);
   assert.equal(p.dead,'roadGuard');
+  assert.equal(r.danger((c.traps[0].x+c.traps[0].dx)*r.sign,0,r.origin-c.gate,1.84),'roadGuard');
   for(const o of c.traps.filter(a=>a.kind!=='guard')){
     start(o.side?9.22*o.side:o.x,o.u-5,o.y);
     run(59);

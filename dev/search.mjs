@@ -17,7 +17,7 @@ function search(seed,width=16){
         opts.push([1,0,1,1,0],[1,-1,1,1,0],[1,1,1,1,0],[1,0,0,1,0]);
       }
       const u=s.route.u(f.sample.p.z);
-      if((s.route.blooms && u>4 && u<20) || (u>20 && u<34) || (u>48 && u<s.route.length-7) || f.sample.warning?.type==='high' || f.sample.shots.some(a=>a.type==='high')){
+      if((s.route.skulls && u>39 && u<48) || (s.route.blooms && u>4 && u<20) || (u>20 && u<34) || (u>48 && u<s.route.length-7) || f.sample.warning?.type==='high' || f.sample.shots.some(a=>a.type==='high')){
         opts.push([1,0,1,0,1],[1,0,0,0,1],[1,-1,1,0,1],[1,1,1,0,1]);
       }
       for(const move of opts){

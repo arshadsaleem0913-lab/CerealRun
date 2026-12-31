@@ -17,9 +17,10 @@ export class Player {
     // before touchdown is buffered, but holding crouch never chains slides.
     const duck=!!inp.crouch;
     const sprint=inp.sprint && forward>.35 && (!this.winded || this.parkour);
-    // A telegraphed bite permits a low dodge even while winded. It adds
+    // A timed slide under a bite or airborne skull works while winded. It adds
     // no speed and still needs a fresh press in the indicated window.
-    const dodge=route.bloomCue?.locked && duck && !this.duckHeld;
+    const skull=route.skullCue;
+    const dodge=(route.bloomCue?.locked || (skull?.called && skull.action==='duck')) && duck && !this.duckHeld;
     this.slideReady=Math.max(0,this.slideReady-dt);
     this.slideBuffer=duck && !this.duckHeld && sprint ? .18 : Math.max(0,this.slideBuffer-dt);
     this.duckHeld=duck;

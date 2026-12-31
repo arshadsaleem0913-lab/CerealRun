@@ -18,7 +18,9 @@ At sprint speed, tap **C** or **Left Ctrl** to slide. On touch, push the stick t
 
 **On The Dead Signal’s main road**, a neon bike accelerates automatically. Steer with **A/D**, the arrow keys or the stick. Dodge tall blocks, jump the low blocks and weave between pillars. Use **Space** or **Jump** for the red barrier. Crouching and sliding return when the bike disengages.
 
-**On the other roads**, watch the incoming threat until it commits. Follow the left or right cue, then prepare for a second pass. In **The Bone Waste**, watch the sand swell, dodge the sandworm’s mouth and jump its exposed back. In **The Black Tide**, sidestep the giant squid and jump its tentacles. In **The Temple Below**, dodge the first shark and duck under the rising shark. On touch, the matching button lights up when it’s time to jump or duck.
+**On the other roads**, watch the incoming threat until it commits. Follow the left or right cue, then prepare for a second pass. In **The Black Tide**, sidestep the giant squid and jump its tentacles. In **The Temple Below**, dodge the first shark and duck under the rising shark. On touch, the matching button lights up when it’s time to jump or duck.
+
+In **The Bone Waste**, watch the sand swell, dodge the sandworm’s mouth and jump its exposed back. Next, aim between the moving skull frames. Blue eyes and downward arrows warn of a high leap. Tap **C** or **Left Ctrl** on **Slide now**, even if you’re winded. Red eyes and upward arrows warn of a low leap. Hold **Space** on **Jump now**. On touch, use the highlighted button. Both gaps require the same dodge, and the empty frames can still kill you.
 
 **On foot after the attacks**, jump the barricade or use the gap. Follow the gold arrows through the moving pillars. At the split, jump over red or slide under blue. Both upper routes also have a blue overhead sweep on the last landing.
 
