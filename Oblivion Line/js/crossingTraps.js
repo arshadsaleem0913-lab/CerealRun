@@ -80,7 +80,7 @@ export function crossingHint(r,p,u,x,touch){
   }
   if(u>32.1 && u<37.6 && (x<1.85 || x>4.9))return 'Jump or move through the gap';
   if(x>2.2)return '';
-  if(u>38.47 && u<c.gate+.48){
+  if(u>38.47+r.extension && u<c.gate+.48){
     if(r.skulls)return 'Aim between the frames';
     return 'Run between the moving pillars';
   }

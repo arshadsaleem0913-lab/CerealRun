@@ -67,7 +67,7 @@ export function planSky(r,random) {
       const finalStart=lip+(pieces[1]==='spring'?5.76:2.84+level*.15);
       make('landing',side*10.24,finalStart,landingEnd,h,4.32);
     }
-    const firstEnd=r.extension?start+r.extension/2:r.last;
+    const firstEnd=r.vines?start+34.3:r.extension?start+r.extension/2:r.last;
     figure(figures[name],direction,start,firstEnd);
     if(side>0 && r.secret){
       const b=r.box(5.45,8.08,37.65,firstEnd,h,.46,'landing');
@@ -75,7 +75,20 @@ export function planSky(r,random) {
     }
     // Keep the original two lines, vent and attack rolls seed-stable.
     // The added figures use a private generator and the same jump limits.
-    if(r.extension){
+    if(r.vines){
+      // Two mirrored, interlaced lines. The next deck always lies across
+      // the centre and beyond the reach of an unassisted sprint jump.
+      roll=rng((r.phase*1e7|0)+side);
+      for(let i=0;i<3;i++){
+        const from=steps.at(-1),lip=from.b;
+        const x=side*[-3.65,3.65,-10.24][i];
+        const to=make('landing',x,lip+11.8,i===2?r.last:lip+22.5,h,4.7);
+        to.side=Math.sign(x);
+        const v={from,to,lip,dir:Math.sign(x-from.x),index:i};
+        from.vine=v;
+        r.vines.push(v);
+      }
+    }else if(r.extension){
       roll=rng((r.phase*1e7|0)+side);
       const next=roll.pick(bag.filter(k=>k!==name));
       const last=roll.pick(bag.filter(k=>k!==next));

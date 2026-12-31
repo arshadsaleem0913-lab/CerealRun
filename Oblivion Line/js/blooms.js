@@ -1,4 +1,5 @@
 import {clamp, smooth} from './core.js';
+import {plantThorns,moveThorns,thornHit} from './thorns.js';
 
 // An ambush has one clock. The pose, sound, HUD and bite all read the same
 // deadline. A 0.56 s slide covers the whole bite from the first blue frame.
@@ -12,9 +13,12 @@ export function plantBlooms(r){
     eta:Infinity,charge:0,active:false
   });
   r.blooms=[make(true,4.45,0),make(false,19.35,r.phase<Math.PI?1:-1)];
+  r.catcher={...make(false,0,1),catcher:true};
+  plantThorns(r);
 }
 
 export function moveBlooms(r,t,dt,p,u,x){
+  moveThorns(r,t,p,u,x);
   r.bloomCue=null;
   const road=p && !p.dead && !p.launch && !p.parkour && p.y>=-.08 && p.y<2;
   for(const b of r.blooms){
@@ -45,6 +49,8 @@ export function moveBlooms(r,t,dt,p,u,x){
 }
 
 export function bloomHit(r,x,y,u,height){
+  const hit=thornHit(r,x,y,u,height);
+  if(hit)return hit;
   if(y<-.08 || y>=2.55 || y+height<=.92)return null;
   for(const b of r.blooms){
     if(!b.active)continue;

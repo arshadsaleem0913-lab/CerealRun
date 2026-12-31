@@ -66,4 +66,5 @@ console.log({patterns:[...patterns],attacks:[...attacks],passes,failures:fails.l
 console.table(fails.slice(0,14));
 assert.equal(fails.length,0);
 assert.equal(patterns.size,7);
-assert.equal(attacks.size,26);
+assert(attacks.has('roots') && attacks.has('rootWall'));
+assert.equal(attacks.size,28);

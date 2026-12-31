@@ -8,7 +8,7 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
   let t=delay,laser=p.z+18,frame=0,low=false,high=false,rejoined=false,lowest=0,max=0,wind=0;
   const course=r.courses.find(c=>c.side===(startX<0?-1:1));
   const kinds=[],visited=new Set();
-  let slides=0,jumps=0,stamina=null,drain=false,spring=false,exited=false,leftAt=null;
+  let slides=0,jumps=0,stamina=null,drain=false,spring=false,exited=false,leftAt=null,swings=0;
   if(log)console.log(course.name,course.steps.map(b=>[b.kind,b.home,b.a,b.b,b.y]),r.attacks.map(a=>a.kind));
   s.update(t,0,p.z,true);
   const limit=22.5+r.extension/5;
@@ -31,6 +31,11 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
         if(current?.shortcut && u<aim.a)target=7.15;
         if(u>40+r.extension || (r.extension && u>40 && u<54 && !current?.shortcut))
           target=Math.sign(startX)*9.37;
+        if(r.vines){
+          if(p.vineReach)target=p.vineReach.from.x;
+          if(p.swing)target=x+(p.swing.pull<.96?p.swing.v.dir*5:0);
+          if(u>110 && !p.swing)target=course.steps.at(-1).x;
+        }
       }
     }else if(tunnel && r.trench){
       hold=false;
@@ -102,6 +107,12 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
       }
     }
     const skull=r.skullCue;
+    const spike=r.thornCue;
+    if(spike?.called){
+      if(spike.type==='low' && p.ground && spike.eta>0)jump=true;
+      if(spike.type==='high')duck=true;
+      if(spike.type==='standard')target=spike.aimX+spike.dir*3.65;
+    }
     if(skull?.called && skull.eta>0){
       if(skull.action==='duck')duck=true;
       else if(p.ground)jump=true;
@@ -115,13 +126,14 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     if(jump){p.jump();jumps++;}
     const input={f:1,r:right,hold,sprint,crouch:duck};
 
-    const previousSlide=p.slide;
+    const previousSlide=p.slide,previousSwing=p.swing;
     t+=dt;
     if(full)s.update(t,dt,p.z);
     else {r.update(t,dt,p);s.afterMotion?.(t,dt,p.z,false);}
     p.update(dt,t,s,laser,input,0);
     laser-=dt*(2.7+Math.min(2.3,p.dist*.0032));
     if(p.slide>0 && !previousSlide)slides++;
+    if(!previousSwing && p.swing)swings++;
     frame++;
     lowest=Math.min(lowest,p.y);max=Math.max(max,p.y);
     if((p.y<-3.9 && p.ground) || p.swimming)low=true;
@@ -141,6 +153,9 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     s.events.length=0;
   }
   const traversed=!sky || (course.steps.every(b=>visited.has(b)) && leftAt>=r.last-.4);
-  const ok=traversed && !drain && (!high || exited) && !p.dead && frame*dt<limit && rejoined && low===tunnel && high===(sky||shortcut||fall) && !!wind===high;
-  return {ok,name,kinds,leftAt,drain,spring,jumps,slides,pattern:sky?course.name:null,attacks:r.attacks.map(a=>a.kind),dead:p.dead,frame,u:+r.u(p.z).toFixed(2),x:+(p.x*mirrored).toFixed(2),y:+p.y.toFixed(2),rejoined,lowest,max,high,low,wind,time:+(t-delay).toFixed(2)};
+  const eaten=fall && !!r.vines;
+  const vinesOK=!r.vines || (!(sky||shortcut) || (swings===3 && leftAt>=r.last-.4));
+  const ok=eaten?high && p.dead==='flytrap' && r.catcher.snapped:
+    traversed && vinesOK && !drain && (!high || exited) && !p.dead && frame*dt<limit && rejoined && low===tunnel && high===(sky||shortcut||fall) && !!wind===high;
+  return {ok,name,kinds,leftAt,drain,spring,jumps,slides,...(r.vines?{swings,expectedBite:eaten}:{}),pattern:sky?course.name:null,attacks:r.attacks.map(a=>a.kind),dead:p.dead,frame,u:+r.u(p.z).toFixed(2),x:+(p.x*mirrored).toFixed(2),y:+p.y.toFixed(2),rejoined,lowest,max,high,low,wind,time:+(t-delay).toFixed(2)};
 }

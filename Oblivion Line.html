@@ -16964,6 +16964,17 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       this.tone(590, 95, 0.29, 0.36 * v4, "triangle", 1, 0, 9e-3, p2);
       this.hiss(3600, 170, 0.5, 0.62 * v4, 1.14, 1, 0.05, p2);
     }
+    vineGrip(v4, p2) {
+      this.hiss(3200, 470, 0.46, 0.56 * v4, 1.2, 1, 0.025, p2);
+      this.tone(188, 62, 0.28, 0.48 * v4, "triangle", 1, 0, 0.013, p2);
+    }
+    vineRelease(v4, p2) {
+      this.hiss(530, 3400, 0.32, 0.47 * v4, 1.4, 1, 0.055, p2);
+    }
+    thornShot(v4, p2) {
+      this.hiss(5100, 870, 0.41, 0.75 * v4, 1.33, 1, 0.012, p2);
+      this.tone(1440, 265, 0.39, 0.26 * v4, "sine", 1, 0, 0.01, p2);
+    }
     vineWake(v4, p2) {
       this.hiss(410, 2380, 0.71, 0.72 * v4, 1.3, 1, 0.19, p2);
       for (let i2 = 0; i2 < 3; i2++) this.tone(116 + i2 * 19, 62, 0.22, 0.32 * v4, "triangle", 1, i2 * 0.12, 0.022, p2);
@@ -17807,14 +17818,25 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       };
       const direction = random.sign(), h2 = r2.high, start = 22.7 + random.range(-0.22, 0.22);
       make("landing", side * 10, 10.9, start, h2, 4.6);
-      const firstEnd = r2.extension ? start + r2.extension / 2 : r2.last;
+      const firstEnd = r2.vines ? start + 34.3 : r2.extension ? start + r2.extension / 2 : r2.last;
       figure(figures[name], direction, start, firstEnd);
       if (side > 0 && r2.secret) {
         const b2 = r2.box(5.45, 8.08, 37.65, firstEnd, h2, 0.46, "landing");
         b2.sky = true;
         b2.shortcut = true;
       }
-      if (r2.extension) {
+      if (r2.vines) {
+        roll = rng((r2.phase * 1e7 | 0) + side);
+        for (let i2 = 0; i2 < 3; i2++) {
+          const from2 = steps.at(-1), lip = from2.b;
+          const x2 = side * [-3.65, 3.65, -10.24][i2];
+          const to3 = make("landing", x2, lip + 11.8, i2 === 2 ? r2.last : lip + 22.5, h2, 4.7);
+          to3.side = Math.sign(x2);
+          const v4 = { from: from2, to: to3, lip, dir: Math.sign(x2 - from2.x), index: i2 };
+          from2.vine = v4;
+          r2.vines.push(v4);
+        }
+      } else if (r2.extension) {
         roll = rng((r2.phase * 1e7 | 0) + side);
         const next2 = roll.pick(bag.filter((k2) => k2 !== name));
         const last2 = roll.pick(bag.filter((k2) => k2 !== next2));
@@ -17917,7 +17939,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         warning: false,
         shot: shots.has(kind),
         ceiling: ceiling.has(kind),
-        strip: low.has(kind) || kind === "grid",
+        strip: low.has(kind) || kind === "grid" || kind === "roots",
         dx: 0,
         dz: 0,
         low: 0,
@@ -17948,10 +17970,10 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         const u2 = last2.u + step2 * i2;
         if (i2 % 2) {
           const high = i2 === 3 === right;
-          add("grid", u2, 5.5, high ? "Duck" : "Jump").width = 6.5;
+          add(r2.vines ? high ? "roots" : "spikes" : "grid", u2, 5.5, high ? "Duck" : "Jump").width = 6.5;
         } else {
           const side = i2 === 4 ? last2.side : -last2.side;
-          add(i2 === 4 ? "rotor" : "wall", u2, 5.5 + 1.46 * side, side > 0 ? "Left" : "Right").side = side;
+          add(r2.vines ? i2 === 4 ? "charge" : "rootWall" : i2 === 4 ? "rotor" : "wall", u2, 5.5 + 1.46 * side, side > 0 ? "Left" : "Right").side = side;
         }
       }
     }
@@ -18013,7 +18035,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         o2.dx = o2.width / 2;
         o2.dz = 0.34;
         const raised = rise * (1 - smooth(1.56, 1.86, a2));
-        if (kind === "grid" && o2.action === "Duck") {
+        if (o2.action === "Duck") {
           o2.low += 1.3;
           o2.top = o2.low + 1.8 * raised;
         } else o2.top = o2.low + 0.66 * raised;
@@ -18031,7 +18053,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         o2.dx = 0.94;
         o2.dz = 0.94;
         o2.top = floor + 1.88;
-        o2.active = o2.active && o2.cu > 33.6;
+        o2.active = o2.active && o2.cu > o2.u - 4.25;
       } else {
         o2.cx += side * 1.84 * (1 - rise);
         if (kind === "rotor") {
@@ -18231,7 +18253,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     }
     if (u2 > 32.1 && u2 < 37.6 && (x2 < 1.85 || x2 > 4.9)) return "Jump or move through the gap";
     if (x2 > 2.2) return "";
-    if (u2 > 38.47 && u2 < c3.gate + 0.48) {
+    if (u2 > 38.47 + r2.extension && u2 < c3.gate + 0.48) {
       if (r2.skulls) return "Aim between the frames";
       return "Run between the moving pillars";
     }
@@ -18333,6 +18355,230 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     return null;
   }
 
+  // js/charms.js
+  var RADIUS = 0.19;
+  var patterns = {
+    low: { y: 0.44, id: 2, col: [6, 2.7, 0.26], action: "Jump" },
+    high: { y: 1.56, id: 3, col: [0.42, 3.7, 5], action: "Crouch" },
+    standard: { y: 1.04, id: 4, col: [4.7, 0.85, 4], action: "Sidestep" }
+  };
+  function cylinderHit(a2, b2, start, end, height, radius) {
+    const x2 = a2.x - start.x, y2 = a2.y - start.y, z2 = a2.z - start.z;
+    const dx = b2.x - end.x - x2, dy = b2.y - end.y - y2, dz = b2.z - end.z - z2;
+    let lo2 = 0, hi3 = 1;
+    if (Math.abs(dy) < 1e-9) {
+      if (y2 < -RADIUS || y2 > height + RADIUS) return Infinity;
+    } else {
+      const u3 = (-RADIUS - y2) / dy, v4 = (height + RADIUS - y2) / dy;
+      lo2 = Math.max(lo2, Math.min(u3, v4));
+      hi3 = Math.min(hi3, Math.max(u3, v4));
+    }
+    if (lo2 > hi3) return Infinity;
+    const r2 = radius + RADIUS;
+    if ((x2 + lo2 * dx) ** 2 + (z2 + lo2 * dz) ** 2 <= r2 * r2) return lo2;
+    const A3 = dx * dx + dz * dz, B5 = dx * x2 + dz * z2;
+    const discriminant = B5 * B5 - A3 * (x2 * x2 + z2 * z2 - r2 * r2);
+    if (A3 < 1e-12 || discriminant < 0) return Infinity;
+    const u2 = (-B5 - Math.sqrt(discriminant)) / A3;
+    return u2 >= lo2 && u2 <= hi3 ? u2 : Infinity;
+  }
+  function roadCover(lanes) {
+    const posts = [], walls = [];
+    for (const l2 of lanes) {
+      for (const o2 of l2.posts) posts.push({ ...o2, y: 0 });
+      for (const w2 of l2.walls) walls.push(new three_module_min_exports.Box3(
+        new three_module_min_exports.Vector3(w2.x0, 0, w2.z0),
+        new three_module_min_exports.Vector3(w2.x1, w2.h, w2.z1)
+      ).expandByScalar(RADIUS));
+    }
+    const ray = new three_module_min_exports.Ray(), at3 = new three_module_min_exports.Vector3();
+    return (a2, b2) => {
+      let first = Infinity;
+      for (const o2 of posts) {
+        if (o2.z < Math.min(a2.z, b2.z) - o2.r - RADIUS || o2.z > Math.max(a2.z, b2.z) + o2.r + RADIUS) continue;
+        first = Math.min(first, cylinderHit(a2, b2, o2, o2, o2.h, o2.r));
+      }
+      ray.origin.copy(a2);
+      const length = ray.direction.subVectors(b2, a2).length();
+      if (length) ray.direction.divideScalar(length);
+      for (const box of walls) {
+        if (box.containsPoint(a2)) return 0;
+        if (length && ray.intersectBox(box, at3)) {
+          const u2 = at3.distanceTo(a2) / length;
+          if (u2 <= 1) first = Math.min(first, u2);
+        }
+      }
+      return first;
+    };
+  }
+  var trees = /* @__PURE__ */ new WeakMap();
+  function treeFor(geo) {
+    if (trees.has(geo)) return trees.get(geo);
+    const faces = [], p2 = geo.attributes.position, index = geo.index.array;
+    const vertex = (i2) => new three_module_min_exports.Vector3().fromBufferAttribute(p2, index[i2]);
+    for (let i2 = 0; i2 < index.length; i2 += 3) {
+      const face = new three_module_min_exports.Triangle(vertex(i2), vertex(i2 + 1), vertex(i2 + 2));
+      faces.push({ face, centre: face.getMidpoint(new three_module_min_exports.Vector3()) });
+    }
+    function split(items) {
+      const box = new three_module_min_exports.Box3();
+      for (const { face } of items) box.expandByPoint(face.a).expandByPoint(face.b).expandByPoint(face.c);
+      if (items.length <= 12) return { box, items };
+      const size = box.getSize(new three_module_min_exports.Vector3());
+      const axis = size.x > size.y && size.x > size.z ? "x" : size.y > size.z ? "y" : "z";
+      items.sort((a2, b2) => a2.centre[axis] - b2.centre[axis]);
+      const mid = items.length >> 1;
+      return { box, left: split(items.slice(0, mid)), right: split(items.slice(mid)) };
+    }
+    const tree = split(faces);
+    trees.set(geo, tree);
+    return tree;
+  }
+  var from = new three_module_min_exports.Vector3();
+  var to2 = new three_module_min_exports.Vector3();
+  var delta = new three_module_min_exports.Vector3();
+  var centre = new three_module_min_exports.Vector3();
+  var normal = new three_module_min_exports.Vector3();
+  var sweep = new three_module_min_exports.Box3();
+  function sweepTree(node, r2, first) {
+    if (!node.box.intersectsBox(sweep)) return first;
+    if (!node.items) return sweepTree(node.right, r2, sweepTree(node.left, r2, first));
+    for (const { face } of node.items) {
+      let u2 = 0;
+      for (let i2 = 0; i2 < 12 && u2 <= 1 && u2 < first; i2++) {
+        centre.copy(from).addScaledVector(delta, u2);
+        face.closestPointToPoint(centre, normal);
+        normal.sub(centre);
+        const d2 = normal.length();
+        if (d2 <= r2 + 1e-4) {
+          first = u2;
+          break;
+        }
+        const approach2 = delta.dot(normal) / d2;
+        if (approach2 <= 0) break;
+        u2 += (d2 - r2) / approach2;
+      }
+    }
+    return first;
+  }
+  function bellCover(mesh) {
+    const tree = treeFor(mesh.geometry);
+    const previous = new three_module_min_exports.Matrix4(), current = new three_module_min_exports.Matrix4();
+    let radius, ready2 = false;
+    return {
+      mesh,
+      update(reset) {
+        mesh.updateWorldMatrix(true, false);
+        previous.copy(current);
+        current.copy(mesh.matrixWorld).invert();
+        radius = RADIUS * current.getMaxScaleOnAxis();
+        if (!ready2 || reset) previous.copy(current);
+        ready2 = true;
+      },
+      hit(a2, b2) {
+        from.copy(a2).applyMatrix4(previous);
+        to2.copy(b2).applyMatrix4(current);
+        delta.subVectors(to2, from);
+        sweep.makeEmpty().expandByPoint(from).expandByPoint(to2).expandByScalar(radius);
+        return sweepTree(tree, radius, Infinity);
+      }
+    };
+  }
+
+  // js/thorns.js
+  function plantThorns(r2) {
+    const side = r2.phase < Math.PI ? -1 : 1;
+    r2.spitters = [side, -side].map((side2, i2) => ({
+      side: side2,
+      home: 71 + i2 * 35,
+      spitter: true,
+      start: null,
+      eta: Infinity,
+      aimX: 0,
+      aimU: 0,
+      charge: 0
+    }));
+    const types = side < 0 ? ["low", "high", "standard", "low"] : ["high", "low", "standard", "high"];
+    r2.thorns = types.map((type, i2) => {
+      const plant = r2.spitters[i2 >> 1], trigger = 43 + 17 * i2;
+      return {
+        type,
+        side: plant.side,
+        plant,
+        trigger,
+        source: trigger + 20,
+        wind: 0.71 - r2.level * 0.035,
+        travel: 0.89 - r2.level * 0.032,
+        y: patterns[type].y,
+        start: null,
+        locked: false,
+        done: false,
+        called: false,
+        active: false,
+        eta: Infinity,
+        aimX: 0,
+        aimU: 0,
+        x: 0,
+        u: 0,
+        dir: 0
+      };
+    });
+  }
+  function moveThorns(r2, t2, p2, u2, x2) {
+    r2.thornCue = null;
+    if (!p2) return;
+    const onRoad = !p2.dead && !p2.launch && !p2.parkour && p2.y >= -0.08 && p2.y < 2.1;
+    r2.shotStart = { x: x2, y: p2.y, z: u2 };
+    for (const q2 of r2.thorns) {
+      if (q2.done) continue;
+      if (q2.start === null) {
+        if (!onRoad || !(p2.ground || p2.jumped) || u2 < q2.trigger || u2 > q2.trigger + 2) continue;
+        q2.start = t2;
+        r2.sound("vineWake", q2.side * 12, q2.source);
+      }
+      const age = t2 - q2.start;
+      const muzzle = q2.side * 12.65;
+      if (!q2.locked) {
+        q2.aimX = clamp(x2 + p2.vx * r2.sign * 0.09, -13, 13);
+        q2.aimU = u2 + clamp(-p2.vz, 0, 9) * q2.travel;
+        q2.dir = x2 > 0 ? -1 : 1;
+        q2.x = muzzle;
+        q2.u = q2.source;
+        if (age >= q2.wind) {
+          q2.locked = true;
+          r2.sound("thornShot", muzzle, q2.source);
+        }
+      }
+      const a2 = (age - q2.wind) / q2.travel;
+      q2.eta = q2.travel - (age - q2.wind);
+      q2.px = q2.x;
+      q2.pu = q2.u;
+      if (q2.locked) {
+        q2.x = muzzle + (q2.aimX - muzzle) * a2;
+        q2.u = q2.source + (q2.aimU - q2.source) * a2;
+        q2.active = true;
+        if (!q2.called && q2.eta <= (q2.type === "standard" ? q2.travel : q2.type === "low" ? 0.34 : 0.42)) {
+          q2.called = true;
+          r2.sound(q2.type === "standard" ? "roadDodge" : "routeShot", q2.aimX, q2.aimU);
+        }
+      }
+      if (q2.u < u2 - 5 || Math.abs(q2.x) > 15 || a2 > 1.9) {
+        q2.done = true;
+        q2.active = false;
+      }
+      if (onRoad && q2.eta > -0.09 && !q2.done) r2.thornCue = q2;
+    }
+  }
+  function thornHit(r2, x2, y2, u2, height) {
+    if (y2 < -0.1 || y2 > 2.1) return null;
+    for (const q2 of r2.thorns) {
+      if (!q2.active) continue;
+      const a2 = { x: q2.px, y: q2.y, z: q2.pu }, b2 = { x: q2.x, y: q2.y, z: q2.u };
+      if (cylinderHit(a2, b2, r2.shotStart, { x: x2, y: y2, z: u2 }, height, 0.26) <= 1) return "thorn";
+    }
+    return null;
+  }
+
   // js/blooms.js
   var LOCK = 0.43;
   var BITE = 0.095;
@@ -18353,8 +18599,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       active: false
     });
     r2.blooms = [make(true, 4.45, 0), make(false, 19.35, r2.phase < Math.PI ? 1 : -1)];
+    r2.catcher = { ...make(false, 0, 1), catcher: true };
+    plantThorns(r2);
   }
   function moveBlooms(r2, t2, dt2, p2, u2, x2) {
+    moveThorns(r2, t2, p2, u2, x2);
     r2.bloomCue = null;
     const road = p2 && !p2.dead && !p2.launch && !p2.parkour && p2.y >= -0.08 && p2.y < 2;
     for (const b2 of r2.blooms) {
@@ -18382,6 +18631,8 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     }
   }
   function bloomHit(r2, x2, y2, u2, height) {
+    const hit = thornHit(r2, x2, y2, u2, height);
+    if (hit) return hit;
     if (y2 < -0.08 || y2 >= 2.55 || y2 + height <= 0.92) return null;
     for (const b2 of r2.blooms) {
       if (!b2.active) continue;
@@ -18390,6 +18641,108 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       if ((dx / 1.58) ** 2 + (dz / 1.02) ** 2 <= 1) return "flytrap";
     }
     return null;
+  }
+
+  // js/vines.js
+  var gripHeight = 1.94;
+  var suspension = 12;
+  function vineHint(r2, p2, u2, touch2) {
+    if (p2.swing) {
+      const right = p2.swing.v.dir * r2.sign > 0;
+      if (p2.swing.pull >= 0.92) return "Straight ahead";
+      return right ? touch2 ? "Steer right   ›" : "D   ·   Swing right   ›" : touch2 ? "‹   Steer left" : "‹   Swing left   ·   A";
+    }
+    if (p2.vineReach) return "Reaching for the vine";
+    if (p2.support?.vine) {
+      const d2 = p2.support.b - u2;
+      if (d2 > 6) return "Jump at the hanging vine";
+      return touch2 ? "Tap Jump to catch the vine" : "Space to catch the vine";
+    }
+    return "";
+  }
+  function grabReady(p2, r2) {
+    const u2 = r2.u(p2.z);
+    const v4 = p2.support?.vine;
+    if (v4 && u2 >= v4.lip - 6.45) return v4;
+    if (p2.canopy && !p2.ground) return r2.vines.find((o2) => Math.abs(o2.from.x - p2.x * r2.sign) < 2.65 && u2 > o2.lip && u2 < o2.lip + 1.25);
+    return null;
+  }
+  function swingTick(p2, r2, dt2, input) {
+    const u2 = r2.u(p2.z), x2 = p2.x * r2.sign, v4 = p2.vineReach;
+    if (v4) {
+      if (u2 < v4.lip - 7 || u2 > v4.lip + 1.5 || p2.y < r2.high - 1 || p2.crouched) p2.vineReach = null;
+      else if (u2 >= v4.lip + 0.48 && Math.abs(x2 - v4.from.x) < 2.85) {
+        p2.vineReach = null;
+        const end = v4.to.a - 0.91, ax = (v4.to.x + x2) / 2, au2 = (u2 + end) / 2;
+        const span = Math.hypot(ax - x2, au2 - u2), drop = r2.high + suspension - p2.y;
+        const arc = Math.atan2(span, drop);
+        p2.swing = {
+          v: v4,
+          x: x2,
+          u: u2,
+          ax,
+          au: au2,
+          arc,
+          end,
+          age: 0,
+          pull: 0,
+          length2: span * span + drop * drop,
+          duration: 1.08 + 0.039 * span
+        };
+        p2.leave();
+        p2.buffer = p2.coyote = p2.cx = p2.slide = 0;
+        p2.jumped = false;
+        p2.parkour = true;
+        r2.sound("vineGrip", x2, u2);
+      }
+    }
+    const s2 = p2.swing;
+    if (!s2) return false;
+    s2.age += dt2;
+    const dir = s2.v.dir;
+    const a2 = clamp(s2.age / s2.duration);
+    if (a2 < 0.84) s2.pull = clamp(s2.pull + input.r * r2.sign * dir * dt2 * 2.65, -0.5, 1);
+    const phase = a2 - 0.27 * Math.sin(2 * Math.PI * a2) / (2 * Math.PI);
+    const f2 = 0.5 + 0.5 * Math.sin((phase * 2 - 1) * s2.arc) / Math.sin(s2.arc);
+    const miss = Math.min(5.35, Math.abs(s2.v.to.x));
+    const xu2 = lerp(s2.x, s2.v.to.x, f2) - dir * miss * smooth(0.12, 1, f2) * (1 - clamp(s2.pull));
+    const next2 = lerp(s2.u, s2.end, f2);
+    const y2 = r2.high + suspension - Math.sqrt(s2.length2 - (xu2 - s2.ax) ** 2 - (next2 - s2.au) ** 2);
+    p2.vx = (xu2 - x2) * r2.sign / dt2;
+    p2.vz = (u2 - next2) / dt2;
+    p2.vy = (y2 - p2.y) / dt2;
+    p2.x = xu2 * r2.sign;
+    p2.z = r2.origin - next2;
+    p2.y = y2;
+    p2.amt *= Math.exp(-10 * dt2);
+    p2.buffer = 0;
+    if (a2 === 1) {
+      p2.swing = null;
+      p2.air = 0;
+      p2.vx = dir * r2.sign * 1.5;
+      p2.vz = -11.6;
+      p2.vy = 3.15;
+      p2.vineFlight = true;
+      r2.sound("vineRelease", xu2, next2);
+    }
+    return true;
+  }
+  function canopyFall(p2, r2) {
+    if (!p2.canopy || p2.swing || p2.dead) return;
+    const u2 = r2.u(p2.z);
+    if (u2 >= r2.last - 0.28 && !p2.vineFlight || !r2.has(p2.z)) {
+      p2.canopy = p2.vineFlight = false;
+      return;
+    }
+    if (p2.y < r2.high - 3.55 && !p2.ground) {
+      const b2 = r2.catcher;
+      b2.side = p2.x * r2.sign < 0 ? -1 : 1;
+      b2.aimX = p2.x * r2.sign;
+      b2.aimU = u2;
+      b2.snapped = true;
+      r2.sound("vineBite", b2.aimX, u2);
+      p2.die("flytrap", r2.section);
+    }
   }
 
   // js/trench.js
@@ -18622,6 +18975,148 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     };
   }
 
+  // js/vineArt.js
+  function growVines(r2, k2) {
+    const { root, group, mesh, line, put, drum, ball, ring, gem, green, leaf, wall, gold, paint } = k2;
+    const lime = paint(14942049, 12255015, 2.48);
+    const wood2 = paint(4336660, 4266240, 0.28);
+    const h2 = r2.high, top = h2 + suspension + gripHeight;
+    const up2 = new three_module_min_exports.Vector3(0, 1, 0), axis = new three_module_min_exports.Vector3(), base = new three_module_min_exports.Vector3();
+    const rope = new three_module_min_exports.Object3D(), grips = [];
+    for (const v4 of r2.vines) {
+      const { from: from2, to: to3, lip, dir } = v4;
+      const ax = (from2.x + to3.x) * 0.5, au2 = lip + 5.8;
+      const side = Math.sign(from2.x);
+      line(wall, [side * 15.5, h2 - 2, au2], [side * 14.6, top - 1, au2 + 1], 0.72);
+      line(wall, [side * 14.6, top - 1, au2 + 1], [ax, top, au2], 0.47);
+      line(wall, [side * 15, h2 + 3, au2], [side * 9.2, top - 0.52, au2 + 0.62], 0.32);
+      for (let j2 = 0; j2 < 12; j2++) {
+        const f2 = j2 / 11;
+        put(
+          ball,
+          j2 % 2 ? leaf : green,
+          lerp(ax, side * 14.5, f2),
+          top - f2 + 0.14 * Math.cos(j2),
+          au2 + f2 + 0.44 * Math.sin(j2),
+          1.53,
+          0.31,
+          0.8,
+          0.18,
+          j2 * 0.7,
+          0.27 * Math.cos(j2)
+        );
+      }
+      const knot = group(from2.x, h2 + gripHeight, lip + 0.68);
+      const cord = mesh(root, drum, green);
+      const glint = mesh(knot, ring, gold, 0, -0.04, 0, 0.34);
+      const seed2 = mesh(knot, gem, lime, 0, 0, 0, 0.15, 0.29, 0.15);
+      mesh(knot, drum, wood2, 0, 0.14, 0, 0.088, 1.38, 0.088);
+      for (let j2 = 0; j2 < 4; j2++) {
+        const band2 = mesh(knot, ring, gold, 0, 0.16 + j2 * 0.1, 0, 0.102, 0.102, 0.34);
+        band2.rotation.x = Math.PI / 2;
+        const frond = mesh(knot, ball, j2 % 2 ? leaf : green, Math.sin(j2 * 3) * 0.25, 0.71 + j2 * 0.31, 0, 0.16, 0.49, 0.081);
+        frond.rotation.z = (j2 % 2 ? 1 : -1) * 0.91;
+      }
+      const fronds = new three_module_min_exports.InstancedMesh(ball, leaf, 10);
+      fronds.frustumCulled = false;
+      root.add(fronds);
+      const band = group(to3.x, h2 + 0.04, to3.a + 0.12);
+      for (const d2 of [-1, 1]) {
+        const x2 = to3.x + d2 * 2.18;
+        line(wall, [x2, h2 - 0.4, to3.a + 0.25], [x2, h2 + 1.65, to3.a + 0.25], 0.076);
+        put(gem, lime, x2, h2 + 1.59, to3.a + 0.25, 0.15, 0.34, 0.15);
+        mesh(band, drum, lime, d2 * 0.45, 0.55, 0, 0.055, 1.23, 0.055).rotation.z = d2 * 0.84;
+      }
+      for (let j2 = 1; j2 <= 6; j2++) {
+        const f2 = j2 / 7;
+        put(
+          gem,
+          gold,
+          lerp(from2.x, to3.x, f2),
+          h2 + 0.22 - 1.24 * Math.sin(f2 * Math.PI),
+          lerp(lip, to3.a, f2),
+          0.078,
+          0.14,
+          0.078
+        );
+      }
+      v4.follow = (p2) => {
+        const hand = knot.position;
+        hand.copy(p2.armR.position).applyQuaternion(p2.hands.quaternion).add(p2.hands.position);
+        hand.y += 0.025;
+        hand.z -= 0.026;
+        hand.applyQuaternion(p2.cam.quaternion).add(p2.cam.position);
+        hand.x *= r2.sign;
+        hand.z -= r2.origin;
+        base.set(p2.swing.ax, top, -p2.swing.au);
+        axis.subVectors(base, hand);
+        cord.position.lerpVectors(hand, base, 0.5);
+        cord.scale.set(0.039, axis.length(), 0.039);
+        cord.quaternion.setFromUnitVectors(up2, axis.normalize());
+        knot.quaternion.copy(cord.quaternion);
+        knot.scale.setScalar(0.33);
+      };
+      grips.push({ v: v4, ax, au: au2, cord, knot, glint, seed: seed2, band, fronds });
+    }
+    return (t2, p2, u2, dt2) => {
+      for (const a2 of grips) {
+        const { v: v4, cord, knot, glint, seed: seed2, band, fronds } = a2;
+        const ride = p2?.swing?.v === v4 ? p2.swing : null;
+        const near = p2 && p2.y > h2 - 4.9 && u2 > v4.lip - 33 && u2 < v4.to.b + 4;
+        const selected = ride || p2?.support === v4.from || p2?.vineReach === v4;
+        const visible = !!near && (selected || u2 < v4.lip + 16);
+        knot.visible = cord.visible = fronds.visible = visible;
+        band.visible = !!(near && selected);
+        if (!visible) continue;
+        const age = t2 - (a2.last ?? -10), rest = smooth(0.07, 1.94, age);
+        const x2 = v4.from.x + 0.12 * Math.sin(t2 * 1.75 + v4.lip), z2 = v4.lip + 0.68;
+        if (ride) {
+          a2.last = t2;
+          a2.x = p2.x * r2.sign;
+          a2.u = u2 + 0.42;
+          a2.y = p2.y + gripHeight;
+          a2.pivotX = ride.ax;
+          a2.pivotU = ride.au;
+        }
+        const back = ride ? 0 : rest;
+        if (!ride) {
+          knot.quaternion.identity();
+          knot.scale.setScalar(1);
+        }
+        knot.position.set(lerp(a2.x ?? x2, x2, back), lerp(a2.y ?? h2 + gripHeight, h2 + gripHeight, back) - (ride ? 0 : 1.9 * Math.sin(back * Math.PI)), -lerp(a2.u ?? z2, z2, back));
+        base.set(lerp(a2.pivotX ?? a2.ax, a2.ax, back), top, -lerp(a2.pivotU ?? a2.au, a2.au, back));
+        axis.subVectors(base, knot.position);
+        cord.position.lerpVectors(knot.position, base, 0.5);
+        cord.scale.set(0.09, axis.length(), 0.09);
+        cord.quaternion.setFromUnitVectors(up2, axis.normalize());
+        for (let j2 = 0; j2 < 10; j2++) {
+          rope.position.lerpVectors(knot.position, base, 0.21 + 0.075 * j2);
+          rope.rotation.set(0.15, j2 * 2.26, (j2 % 2 ? 1 : -1) * (0.84 + 0.11 * Math.sin(t2 * 4 + j2)));
+          rope.scale.set(0.17, 0.58, 0.084);
+          rope.updateMatrix();
+          fronds.setMatrixAt(j2, rope.matrix);
+        }
+        fronds.instanceMatrix.needsUpdate = true;
+        glint.visible = seed2.visible = !ride;
+        glint.rotation.y = 0.46 * v4.dir;
+        glint.scale.setScalar(0.36 + 0.045 * Math.sin(t2 * 8));
+        band.position.y = h2 + 0.29 + 0.1 * Math.sin(6 * t2);
+        if (dt2 > 0 && selected && !ride && !p2.dead && u2 > v4.lip - 6)
+          fx.add.emit(1, {
+            p: [x2 * r2.sign, h2 + 1.6, r2.origin - z2],
+            spread: [0.31, 0.32, 0.31],
+            vel: [0, 0.87, 0],
+            vs: [0.41, 0.7, 0.41],
+            life: 0.39,
+            size: 0.05,
+            col: [2.6, 3.4, 0.32],
+            g: -2,
+            stretch: 0.12
+          });
+      }
+    };
+  }
+
   // js/bloomArt.js
   function growBlooms(r2, kit) {
     const { own, root, group, mesh, put, line, stone, drum, ball, ring, blue, wall } = kit;
@@ -18634,6 +19129,9 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     const pit = paint(1443092, 4263456, 0.16);
     const bone = paint(16772540, 16761985, 0.55);
     const amber = paint(16539418, 16747299, 1.66);
+    const violet = paint(8462793, 11147519, 3.75);
+    const light = paint(15653631, 15169279, 4.8);
+    const vines = growVines(r2, { ...kit, green, leaf, paint });
     const V12 = (...a2) => new three_module_min_exports.Vector3(...a2);
     const half = own(new three_module_min_exports.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.5));
     const rim = own(new three_module_min_exports.TorusGeometry(1, 0.066, 7, 36));
@@ -18690,7 +19188,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     const veins = own(merge(ridges)), seeds = own(merge(pollen));
     const fangs = own(merge(teeth)), speckles = own(merge(spots)), collar = own(merge(petals));
     const joints = 12, up2 = V12(0, 1, 0), dir = V12(), last2 = V12(), point = V12();
-    for (const b2 of r2.blooms) {
+    for (const b2 of [...r2.blooms, ...r2.spitters, r2.catcher]) {
       const side = b2.side || 1;
       const base = V12(b2.overhead ? 0 : side * 13.33, b2.overhead ? 6.32 : 1.27, -b2.home - 1.6);
       const rest = V12(b2.overhead ? 0 : side * 8.65, b2.overhead ? 4.42 : 2.25, -b2.home - 0.87);
@@ -18702,7 +19200,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
             put(ball, k2 % 2 ? leaf : green, x2, 6.15 - k2 * 0.14, b2.home + 1.56, 1.24, 0.24, 0.68, 0.05, k2, 0.25 * d2);
           }
         }
-      } else {
+      } else if (!b2.catcher) {
         for (let i2 = 0; i2 < 8; i2++) {
           const a2 = (i2 - 3.5) * 0.34;
           put(ball, i2 % 2 ? leaf : green, base.x - side * 0.58, 1.21, b2.home + 1.54, 0.47, 2.14, 0.33, a2, 0, side * 0.53);
@@ -18737,16 +19235,18 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const link = new three_module_min_exports.Object3D();
       const path = new three_module_min_exports.CubicBezierCurve3(base, V12(), V12(), g2.position);
       b2.pose = (t2, p2, u2) => {
-        const awake = b2.start !== null;
-        const caught = p2?.dead === "flytrap" && b2.snapped && -b2.eta < p2.deadT + 0.15;
-        const visible = Math.abs(u2 - b2.home) < 42 && (!p2 || p2.y > -0.6 || caught);
+        const fall = b2.catcher && p2?.canopy && (p2.dead === "flytrap" || !p2.swing && p2.y < r2.high - 1.08);
+        const shot = b2.spitter && r2.thorns.find((q2) => q2.plant === b2 && q2.start !== null && !q2.done);
+        const awake = !b2.spitter && b2.start !== null;
+        const caught = p2?.dead === "flytrap" && b2.snapped && (fall || -b2.eta < p2.deadT + 0.15);
+        const visible = b2.catcher ? !!fall : Math.abs(u2 - b2.home) < 42 && (!p2 || p2.y > -0.6 || caught);
         g2.visible = stalk.visible = fronds.visible = visible;
         target.visible = false;
         if (!visible) return;
         const ease = awake ? smooth(0, 0.57, t2 - b2.start) * (1 - smooth(0.17, 1.13, -b2.eta)) : 0;
         const lunge = smooth(0.35, 0, b2.eta) * (1 - smooth(0.12, 0.82, -b2.eta));
         const flash3 = b2.locked && b2.eta > 0;
-        const open = caught ? 1 - smooth(0.025, 0.32, p2.deadT) : 0.075 + 0.065 * Math.sin(2.65 * t2 + b2.home) + 0.86 * b2.charge * (1 - smooth(-0.045, 0.095, -b2.eta));
+        let open = caught ? 1 - smooth(0.025, 0.32, p2.deadT) : 0.075 + 0.065 * Math.sin(2.65 * t2 + b2.home) + 0.86 * b2.charge * (1 - smooth(-0.045, 0.095, -b2.eta));
         const aim = lerp(rest.x, b2.aimX, ease);
         const sway = 0.32 * Math.sin(t2 * 1.89 + b2.home) * (1 - lunge);
         const wind = b2.overhead ? 0.62 : side * (3.54 + 0.32 * Math.sin(4 * t2));
@@ -18765,12 +19265,32 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
           look2 * (1 - lunge),
           side * (b2.overhead ? 0.12 : 0.53) * (1 - lunge) * Math.cos(t2 * 1.6)
         );
+        if (fall) {
+          const rise = caught ? smooth(0, 0.24, p2.deadT) : 0;
+          open = caught ? open : 1;
+          base.set(Math.sign(p2.x * r2.sign) * 13, 1.1, -u2 - 1);
+          g2.position.set(p2.x * r2.sign, p2.y + 0.36 + 1.3 * rise, -u2 - 2.2 + rise * 1.94);
+          g2.rotation.set(-0.4 * (1 - smooth(0, 0.18, p2.deadT)), 0, 0);
+        }
+        if (b2.spitter) {
+          const age = shot ? t2 - shot.start : 0;
+          const extend = shot ? smooth(0, 0.42, age) * (1 - smooth(0.18, 0.78, age - shot.wind)) : 0;
+          const bearing = shot ? Math.atan2(shot.aimX - 12.65 * side, shot.source - shot.aimU) : -side * 0.74;
+          g2.scale.setScalar(0.87);
+          g2.position.set(
+            lerp(side * 12.1, side * 12.65 - 0.88 * Math.sin(bearing), extend),
+            lerp(2.18 + 0.15 * Math.cos(t2 * 2), shot?.y ?? 2, extend),
+            lerp(-b2.home, -(shot?.source ?? b2.home) - 0.88 * Math.cos(bearing), extend)
+          );
+          g2.rotation.set(0, bearing, 0.12 * Math.cos(t2 * 2));
+          open = 0.19 + (shot ? 0.85 * smooth(0, shot.wind, age) * (1 - smooth(0, 0.26, age - shot.wind)) : 0);
+        }
         crown.rotation.z = 0.15 * Math.sin(t2 * 2);
         for (const { pivot, lip, d: d2 } of jaws) {
           pivot.rotation.x = -d2 * (0.055 + 0.79 * open);
-          lip.material = flash3 ? blue : amber;
+          lip.material = b2.spitter ? violet : flash3 ? blue : amber;
         }
-        throat.material = flash3 ? blue : amber;
+        throat.material = b2.spitter ? light : flash3 ? blue : amber;
         throat.scale.setScalar(0.89 + 0.077 * open + 0.052 * Math.sin(t2 * 18) * ease);
         if (flash3 && !r2.holes.some((h2) => b2.aimU >= h2.a && b2.aimU <= h2.b && b2.aimX >= h2.x0 && b2.aimX <= h2.x1)) {
           target.visible = true;
@@ -18815,9 +19335,41 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         }
       };
     }
-    return (t2, p2) => {
+    const spike = group(0, 0, 0);
+    const core = mesh(spike, kit.gem, light, 0, 0, 0, 0.177, 0.177, 0.54);
+    const barb = mesh(spike, kit.tip, light, 0, 0, 0.32, 0.126, 0.86, 0.126);
+    barb.rotation.x = Math.PI / 2;
+    for (let i2 = 0; i2 < 7; i2++) {
+      const a2 = i2 * 2 * Math.PI / 7;
+      const petal = mesh(spike, kit.tip, violet, 0.196 * Math.cos(a2), 0.196 * Math.sin(a2), -0.23, 0.089, 0.84, 0.09);
+      petal.quaternion.setFromUnitVectors(up2, V12(0.42 * Math.cos(a2), 0.42 * Math.sin(a2), -0.85).normalize());
+    }
+    const halo = mesh(spike, ring, violet, 0, 0, -0.24, 0.29);
+    return (t2, p2, dt2) => {
       const u2 = p2 ? r2.u(p2.z) : 0;
       for (const b2 of r2.blooms) b2.pose(t2, p2, u2);
+      for (const b2 of r2.spitters) b2.pose(t2, p2, u2);
+      r2.catcher.pose(t2, p2, u2);
+      vines(t2, p2, u2, dt2);
+      const q2 = r2.thorns.find((q3) => q3.start !== null && !q3.done && q3.u > u2 - 1.4);
+      spike.visible = !!q2;
+      if (!q2) return;
+      spike.position.set(q2.x, q2.y, -q2.u);
+      spike.rotation.set(0, Math.atan2(q2.aimX - 12.65 * q2.side, q2.source - q2.aimU), t2 * 8, "YXZ");
+      spike.scale.setScalar(0.2 + 0.8 * smooth(0, q2.wind, t2 - q2.start));
+      halo.scale.setScalar(0.32 + 0.065 * Math.cos(26 * t2));
+      core.scale.z = q2.locked ? 0.63 : 0.27;
+      if (dt2 > 0 && !p2?.dead) fx.add.emit(q2.locked ? 6 : 2, {
+        p: [q2.x * r2.sign, q2.y, r2.origin - q2.u],
+        spread: [0.17, 0.17, 0.17],
+        vel: [0, 0.22, 0],
+        vs: [0.47, 0.64, 0.47],
+        col: [3.5, 0.19, 6],
+        size: 0.118,
+        life: 0.24,
+        g: -0.8,
+        stretch: 0.38
+      });
     };
   }
 
@@ -19353,7 +19905,8 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       glow,
       red,
       blue,
-      gold
+      gold,
+      wall
     } = kit;
     function prop(g2, id2, mat2, x2, y2, z2) {
       const geo = FAR[id2] || MDL[id2];
@@ -19484,7 +20037,12 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
           mesh(g2, ring, mat2, 0, 0, 0.03, 0.36);
         }
       } else if (o2.strip) {
-        if (k2 === "grid") {
+        if (k2 === "roots") {
+          for (let j2 = -7; j2 <= 7; j2++) {
+            mesh(g2, tip, wall, j2 * 0.43, 0, 0, 0.26, 0.97, 0.27).rotation.z = Math.PI + 0.13 * Math.cos(j2);
+          }
+          mesh(g2, cube, blue, 0, -0.4, 0, o2.width, 0.06, 0.13);
+        } else if (k2 === "grid") {
           for (let i2 = -2; i2 <= 2; i2++) mesh(g2, cube, mat2, 0, i2 * 0.22, 0, o2.width, 0.065, 0.22);
         } else {
           const n2 = Math.ceil(o2.width / 0.4);
@@ -19515,6 +20073,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         for (let i2 = 0; i2 < 10; i2++) {
           const a2 = i2 * Math.PI / 5;
           mesh(g2, tip, metal, Math.sin(a2), Math.cos(a2), 0, 0.22, 0.42, 0.19).rotation.z = -a2;
+        }
+      } else if (k2 === "rootWall") {
+        for (let j2 = -2; j2 <= 2; j2++) {
+          mesh(g2, drum, wall, j2 * 0.51, 0, 0, 0.33, 2.75, 0.43).rotation.z = 0.14 * Math.sin(j2);
+          mesh(g2, tip, red, j2 * 0.51, 0.3, 0.43, 0.14, 0.7, 0.13).rotation.x = 1.22;
         }
       } else if (k2 === "charge") {
         prop(g2, world === "jungle" ? "croc" : "isopod", deck, 2.04, 1.89, 2.26);
@@ -19614,7 +20177,29 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const len = dir.length(), e2 = new three_module_min_exports.Euler().setFromQuaternion(new three_module_min_exports.Quaternion().setFromUnitVectors(up, dir.normalize()));
       put(geo, mat2, ...mid, r3, len, r3, e2.x, e2.y, e2.z);
     }
+    const roots = /* @__PURE__ */ new Map();
     function arc(mat2, points, w2) {
+      if (r2.vines) {
+        const u2 = points[0][2], key = [w2, points[0][0], points.at(-1)[1]].join("/");
+        if (!roots.has(key)) {
+          const path2 = new three_module_min_exports.CatmullRomCurve3(points.map(([x2, y2, z2]) => V6(x2, y2, u2 - z2)));
+          const tube = own(new three_module_min_exports.TubeGeometry(path2, 14, w2, 10, false));
+          const { position, normal: normal2 } = tube.attributes;
+          for (let i2 = 0; i2 < position.count; i2++) {
+            const shrink = w2 * 0.24 * Math.floor(i2 / 11) / 14;
+            position.setXYZ(
+              i2,
+              position.getX(i2) - normal2.getX(i2) * shrink,
+              position.getY(i2) - normal2.getY(i2) * shrink,
+              position.getZ(i2) - normal2.getZ(i2) * shrink
+            );
+          }
+          roots.set(key, tube);
+        }
+        put(roots.get(key), mat2, 0, 0, u2);
+        put(ball, mat2, ...points.at(-1), w2 * 0.76);
+        return;
+      }
       const path = new three_module_min_exports.CatmullRomCurve3(points.map((v4) => V6(v4[0], v4[1], -v4[2])));
       const p2 = path.getPoints(14);
       for (let i2 = 1; i2 < p2.length; i2++) {
@@ -19779,7 +20364,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     }
     const pool = mesh(root, cube, magma, 5.5 + 1.4 * r2.pool.side, -4.5, -(r2.pool.a + r2.pool.b) / 2, 3.7, 0.25, r2.pool.b - r2.pool.a);
     pool.visible = r2.pool.enabled;
-    const animateBlooms = r2.blooms && growBlooms(r2, { own, root, group, mesh, put, line, stone, drum, ball, ring, blue, wall });
+    const animateBlooms = r2.blooms && growBlooms(r2, { own, root, group, mesh, put, line, stone, drum, ball, ring, blue, wall, gem, gold, tip });
     const animateAttacks = armEncounters(r2, {
       own,
       stone,
@@ -19802,7 +20387,8 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       glow,
       red,
       blue,
-      gold
+      gold,
+      wall
     });
     for (const side of [-1, 1]) {
       const x2 = 10 * side, end = r2.last;
@@ -19848,7 +20434,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
           for (let a2 = 11; a2 < end - 4; a2 += 11.2)
             arc(pale, [[edge, base - 3.7, a2], [edge, base - 1.3, a2 + 1.8], [edge, base - 0.35, a2 + 5.6], [edge, base - 1.3, a2 + 9.4], [edge, base - 3.7, a2 + 11.2]], 0.46);
         } else if (world === "loom" || world === "jungle" || world === "ocean") {
-          for (let i2 = 0; i2 < 4; i2++) line(i2 % 2 ? metal : deck, [edge - k2 * i2 * 0.25, base - 0.44, 11], [edge - k2 * i2 * 0.25, base - 0.44, end], 0.077);
+          for (let i2 = 0; i2 < 4; i2++) line(i2 % 2 ? metal : deck, [edge - k2 * i2 * 0.25, base - 0.44, 11], [edge - k2 * i2 * 0.25, base - 0.44, r2.vines ? 56 : end], 0.077);
         } else if (world === "grid") {
           for (let a2 = 11; a2 < end; a2 += 1.8) box(signal, edge, base - 0.31, a2, 0.09, 0.19, 1.22);
         }
@@ -19957,7 +20543,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       pool.position.y = r2.pool.y - 0.125;
       swimArt?.(t2, dt2, p2);
       animateAttacks(t2, p2, dt2);
-      animateBlooms?.(t2, p2);
+      animateBlooms?.(t2, p2, dt2);
       for (const b2 of r2.surfaces) if (b2.mesh) {
         b2.mesh.visible = !b2.gone;
         b2.mesh.position.y = b2.y;
@@ -20042,7 +20628,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
   function insertCrossing(plan2, s0, seed2, biome, d2, loop = 0) {
     const r2 = rng(seed2 ^ 4971002), lanes = plan2.out;
     const banks = lanes.map((l2, i2) => l2.kind === "ground" && i2 >= 6 && i2 <= 24 ? i2 : -1).filter((i2) => i2 >= 0);
-    const extra = biome === "grid" ? 20 : 0;
+    const extra = biome === "grid" || biome === "jungle" ? 20 : 0;
     const index = r2.pick(banks) ?? 2, count2 = r2.int(21, 22) + extra;
     const part = Array.from({ length: count2 }, () => ({ kind: "crossing", blocked: [], items: [], boxes: [], posts: [], walls: [] }));
     lanes.splice(index, 0, ...part);
@@ -20112,7 +20698,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       if (this.biome !== "sunken") this.box(2.25, 8.75, 12.5, 14.1, -0.63, -bottom - clearance - 0.63, "lintel", false);
       const pad = (x2, u2, y2) => this.pads.push({ x: x2, u: u2, y: y2, until: -100 });
       for (const side of [-1, 1]) pad(10 * side, 1.35, 0);
+      if (this.biome === "jungle") this.vines = [];
       planSky(this, random);
+      if (this.vines) {
+        for (const b2 of this.surfaces) if (b2.sky) b2.canopy = true;
+      }
       planAttacks(this, random);
       if (this.secret) pad(7.05, 26, bottom);
       if (this.biome === "sunken") planTrench(this);
@@ -20335,6 +20925,10 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       }
       if (this.secret && p2.y < -1 && u2 > 20.5 && u2 < 25 && x2 > 5.5) return this.theme[2] + "   ·   Follow the light";
       if (p2.riding && u2 < 14) return touch2 ? "Bike · Steer with the stick · Tap Jump" : "Bike · A/D to steer · Space to jump";
+      if (this.vines && p2.parkour && u2 > 47 && (u2 < 110 || p2.swing || p2.vineFlight) && !p2.support?.shortcut) {
+        if (this.alert?.sky && !p2.swing) return warning(this);
+        return vineHint(this, p2, u2, touch2);
+      }
       const road = crossingHint(this, p2, u2, x2, touch2);
       if (road) return road;
       if (this.alert) return warning(this);
@@ -20345,136 +20939,6 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       return "";
     }
   };
-
-  // js/charms.js
-  var RADIUS = 0.19;
-  var patterns = {
-    low: { y: 0.44, id: 2, col: [6, 2.7, 0.26], action: "Jump" },
-    high: { y: 1.56, id: 3, col: [0.42, 3.7, 5], action: "Crouch" },
-    standard: { y: 1.04, id: 4, col: [4.7, 0.85, 4], action: "Sidestep" }
-  };
-  function cylinderHit(a2, b2, start, end, height, radius) {
-    const x2 = a2.x - start.x, y2 = a2.y - start.y, z2 = a2.z - start.z;
-    const dx = b2.x - end.x - x2, dy = b2.y - end.y - y2, dz = b2.z - end.z - z2;
-    let lo2 = 0, hi3 = 1;
-    if (Math.abs(dy) < 1e-9) {
-      if (y2 < -RADIUS || y2 > height + RADIUS) return Infinity;
-    } else {
-      const u3 = (-RADIUS - y2) / dy, v4 = (height + RADIUS - y2) / dy;
-      lo2 = Math.max(lo2, Math.min(u3, v4));
-      hi3 = Math.min(hi3, Math.max(u3, v4));
-    }
-    if (lo2 > hi3) return Infinity;
-    const r2 = radius + RADIUS;
-    if ((x2 + lo2 * dx) ** 2 + (z2 + lo2 * dz) ** 2 <= r2 * r2) return lo2;
-    const A3 = dx * dx + dz * dz, B5 = dx * x2 + dz * z2;
-    const discriminant = B5 * B5 - A3 * (x2 * x2 + z2 * z2 - r2 * r2);
-    if (A3 < 1e-12 || discriminant < 0) return Infinity;
-    const u2 = (-B5 - Math.sqrt(discriminant)) / A3;
-    return u2 >= lo2 && u2 <= hi3 ? u2 : Infinity;
-  }
-  function roadCover(lanes) {
-    const posts = [], walls = [];
-    for (const l2 of lanes) {
-      for (const o2 of l2.posts) posts.push({ ...o2, y: 0 });
-      for (const w2 of l2.walls) walls.push(new three_module_min_exports.Box3(
-        new three_module_min_exports.Vector3(w2.x0, 0, w2.z0),
-        new three_module_min_exports.Vector3(w2.x1, w2.h, w2.z1)
-      ).expandByScalar(RADIUS));
-    }
-    const ray = new three_module_min_exports.Ray(), at3 = new three_module_min_exports.Vector3();
-    return (a2, b2) => {
-      let first = Infinity;
-      for (const o2 of posts) {
-        if (o2.z < Math.min(a2.z, b2.z) - o2.r - RADIUS || o2.z > Math.max(a2.z, b2.z) + o2.r + RADIUS) continue;
-        first = Math.min(first, cylinderHit(a2, b2, o2, o2, o2.h, o2.r));
-      }
-      ray.origin.copy(a2);
-      const length = ray.direction.subVectors(b2, a2).length();
-      if (length) ray.direction.divideScalar(length);
-      for (const box of walls) {
-        if (box.containsPoint(a2)) return 0;
-        if (length && ray.intersectBox(box, at3)) {
-          const u2 = at3.distanceTo(a2) / length;
-          if (u2 <= 1) first = Math.min(first, u2);
-        }
-      }
-      return first;
-    };
-  }
-  var trees = /* @__PURE__ */ new WeakMap();
-  function treeFor(geo) {
-    if (trees.has(geo)) return trees.get(geo);
-    const faces = [], p2 = geo.attributes.position, index = geo.index.array;
-    const vertex = (i2) => new three_module_min_exports.Vector3().fromBufferAttribute(p2, index[i2]);
-    for (let i2 = 0; i2 < index.length; i2 += 3) {
-      const face = new three_module_min_exports.Triangle(vertex(i2), vertex(i2 + 1), vertex(i2 + 2));
-      faces.push({ face, centre: face.getMidpoint(new three_module_min_exports.Vector3()) });
-    }
-    function split(items) {
-      const box = new three_module_min_exports.Box3();
-      for (const { face } of items) box.expandByPoint(face.a).expandByPoint(face.b).expandByPoint(face.c);
-      if (items.length <= 12) return { box, items };
-      const size = box.getSize(new three_module_min_exports.Vector3());
-      const axis = size.x > size.y && size.x > size.z ? "x" : size.y > size.z ? "y" : "z";
-      items.sort((a2, b2) => a2.centre[axis] - b2.centre[axis]);
-      const mid = items.length >> 1;
-      return { box, left: split(items.slice(0, mid)), right: split(items.slice(mid)) };
-    }
-    const tree = split(faces);
-    trees.set(geo, tree);
-    return tree;
-  }
-  var from = new three_module_min_exports.Vector3();
-  var to2 = new three_module_min_exports.Vector3();
-  var delta = new three_module_min_exports.Vector3();
-  var centre = new three_module_min_exports.Vector3();
-  var normal = new three_module_min_exports.Vector3();
-  var sweep = new three_module_min_exports.Box3();
-  function sweepTree(node, r2, first) {
-    if (!node.box.intersectsBox(sweep)) return first;
-    if (!node.items) return sweepTree(node.right, r2, sweepTree(node.left, r2, first));
-    for (const { face } of node.items) {
-      let u2 = 0;
-      for (let i2 = 0; i2 < 12 && u2 <= 1 && u2 < first; i2++) {
-        centre.copy(from).addScaledVector(delta, u2);
-        face.closestPointToPoint(centre, normal);
-        normal.sub(centre);
-        const d2 = normal.length();
-        if (d2 <= r2 + 1e-4) {
-          first = u2;
-          break;
-        }
-        const approach2 = delta.dot(normal) / d2;
-        if (approach2 <= 0) break;
-        u2 += (d2 - r2) / approach2;
-      }
-    }
-    return first;
-  }
-  function bellCover(mesh) {
-    const tree = treeFor(mesh.geometry);
-    const previous = new three_module_min_exports.Matrix4(), current = new three_module_min_exports.Matrix4();
-    let radius, ready2 = false;
-    return {
-      mesh,
-      update(reset) {
-        mesh.updateWorldMatrix(true, false);
-        previous.copy(current);
-        current.copy(mesh.matrixWorld).invert();
-        radius = RADIUS * current.getMaxScaleOnAxis();
-        if (!ready2 || reset) previous.copy(current);
-        ready2 = true;
-      },
-      hit(a2, b2) {
-        from.copy(a2).applyMatrix4(previous);
-        to2.copy(b2).applyMatrix4(current);
-        delta.subVectors(to2, from);
-        sweep.makeEmpty().expandByPoint(from).expandByPoint(to2).expandByScalar(radius);
-        return sweepTree(tree, radius, Infinity);
-      }
-    };
-  }
 
   // js/heaven.js
   var V7 = (x2, y2, z2) => new three_module_min_exports.Vector3(x2, y2, z2);
@@ -25458,7 +25922,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       this.arms();
     }
     reset(sec) {
-      Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, slide: 0, slideView: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, support: null, parkour: false, riding: false, bikeView: 0, motor: 0, swimming: false, swimView: 0, swimHeld: false, swimBeat: 0, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 });
+      Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, slide: 0, slideView: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, swing: null, canopy: false, vineFlight: false, vineReach: null, vineLean: 0, gripView: 0, support: null, parkour: false, riding: false, bikeView: 0, motor: 0, swimming: false, swimView: 0, swimHeld: false, swimBeat: 0, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 });
       this.y = sec.floor(0, sec.z0, 9)?.y ?? 0;
       this.hands.visible = true;
     }
@@ -25502,6 +25966,8 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     stand(f2, hit) {
       this.support = f2.route ?? null;
       this.parkour = !!this.support?.sky;
+      if (this.support?.canopy) this.canopy = true;
+      this.vineFlight = false;
       const b2 = f2.b;
       if (this.on && this.on !== b2) this.on.on = false;
       this.on = b2;
@@ -25542,6 +26008,10 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       if (route.trench) enterWater(route, this);
       if (route.biome === "grid" || this.riding) setRide(this, route, dt2);
       const bike = this.riding;
+      if (route.vines && swingTick(this, route, dt2, inp2)) {
+        this.hurt(t2, sec, laserZ);
+        return;
+      }
       if (!this.swimming && !bike) this.posture(dt2, inp2, route, f2);
       route.begin(this, t2, dt2);
       if (this.parkour && (!route.has(this.z) || this.y < route.high - 1.18 || route.u(this.z) > route.last + 0.24 || route.u(this.z) < 10.4)) this.parkour = false;
@@ -25585,7 +26055,8 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f2 < -0.1 ? 0.72 : 1)) * mv * (this.wet > 0 ? 0.62 : 1) * (this.crouched ? 0.68 : 1), k2 = sliding ? 3.6 : upper ? this.ground ? 16 : 8.6 : this.ground ? mv > 0.05 ? 11 : 13 : 3.4;
       const current = inSpan && sec.biome === "sunken" ? 0.72 * Math.sin(2.3 * t2 + route.phase) : 0;
       const pace = sliding ? Math.hypot(this.vx, this.vz) * 0.94 : sp;
-      this.vx = damp2(this.vx, bike ? inp2.r * 9 : dx * pace + current, bike ? this.ground ? 14 : 9 : k2, dt2);
+      const steering = this.vineFlight ? smooth(0.12, 0.38, this.air) : 1;
+      this.vx = damp2(this.vx, bike ? inp2.r * 9 : dx * pace * steering + current, bike ? this.ground ? 14 : 9 : k2, dt2);
       this.vz = damp2(this.vz, bike ? -route.bikeSpeed : dz * pace, bike ? 8 : k2, dt2);
       if (!this.ground) this.cx *= Math.exp(-dt2 * (upper ? 4 : 0.9));
       route.thrust(this, dt2, dx, -dz);
@@ -25606,6 +26077,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       if (spring2 || this.buffer > 0 && (this.ground || this.coyote > 0)) {
         this.buffer = this.coyote = 0;
         if (this.on) this.on.dv += 2.2;
+        if (route.vines) this.vineReach = grabReady(this, route);
         this.leave();
         this.vy = bike ? 7.35 : upper ? spring2 ? 10.45 : 7.85 : vj * (this.winded ? 0.9 : 1);
         this.jumped = !spring2;
@@ -25736,6 +26208,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       this.hurt(U2.uTime.value, sec, laserZ);
     }
     hurt(t2, sec, laserZ) {
+      if (sec.route.vines) canopyFall(this, sec.route);
       const lv = sec.liquid(this.x, this.z, t2);
       this.wet = this.ground && !this.on && this.y < lv - 0.06 ? 1 : 0;
       const l2 = sec.lane(Math.round(-this.z / L2)), abyss = !l2 || deep(l2);
@@ -25756,14 +26229,18 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       this.eo *= Math.exp(-dt2 * 13);
       this.back = damp2(this.back, look2.behind ? 1 : 0, 15, dt2);
       const a2 = this.amt * mo2 * (1 + 0.35 * this.run), p2 = this.ph;
+      this.gripView = damp2(this.gripView, this.swing ? 1 : 0, 15, dt2);
+      const swingLook = this.swing ? this.swing.v.dir * sec.route.sign * Math.sin(Math.PI * this.swing.age / this.swing.duration) : 0;
+      this.vineLean = damp2(this.vineLean, swingLook, 11, dt2);
       this.slideView = damp2(this.slideView, this.slide > 0 ? 1 : 0, 13, dt2);
       this.bikeView = damp2(this.bikeView, this.riding ? 1 : 0, 13, dt2);
       this.swimView = damp2(this.swimView, this.swimming ? 1 : 0, 10, dt2);
       this.crouchView = damp2(this.crouchView, this.riding ? 0.32 : this.swimming ? 1.21 : this.slide > 0 ? 1.08 : this.crouched ? 0.8 : 0, 19, dt2);
       this.skyView = damp2(this.skyView, this.parkour ? 0.19 : 0, 6, dt2);
-      let rx = look2.pitch - this.skyView * mo2 + this.dip * 0.07 * mo2, ry = look2.yaw + this.back * Math.PI * 0.97, rz = (this.slideView * 0.038 - this.lean * 0.016) * mo2 + Math.cos(p2) * 55e-4 * a2;
+      let rx = look2.pitch - this.skyView * mo2 + this.dip * 0.07 * mo2, ry = look2.yaw - this.vineLean * 0.46 * mo2 + this.back * Math.PI * 0.97, rz = (this.slideView * 0.038 - this.lean * 0.016) * mo2 + Math.cos(p2) * 55e-4 * a2;
       const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p2) * 0.026 * a2, by = -Math.abs(Math.sin(p2)) * 0.052 * a2 + 0.026 * a2;
       let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * 0.115 * mo2 + 8e-3 * Math.sin(t2 * 1.7) + (this.winded && !this.parkour ? 0.016 * Math.sin(t2 * 9) : 0), ez = this.z - sy * bx;
+      rz -= this.vineLean * 0.085 * mo2;
       rz -= this.lean * 0.083 * this.bikeView * mo2;
       if (this.swimming) rz -= this.lean * 0.052 * mo2;
       if (this.on && this.on.o && !this.on.tile) rz += this.on.o.rotation.z * 0.45 * mo2;
@@ -25796,7 +26273,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
           rz += q2 * 0.7 + this.roll;
           rx -= q2 * 0.22;
         } else if (this.dead === "flytrap") {
-          ey = lerp(ey, 1.65, smooth(0, 0.16, q2));
+          ey = lerp(ey, this.canopy ? this.y + 1.66 : 1.65, smooth(0, 0.16, q2));
           rx *= 1 - e2;
           ry *= 1 - e2;
           rz += 0.11 * e2 * mo2;
@@ -25812,6 +26289,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       c3.position.set(ex, ey, ez);
       c3.rotation.set(clamp(rx, -1.5, 1.5), ry, rz, "YXZ");
       this.pose(dt2, t2, rx);
+      if (this.swing) this.swing.v.follow?.(this);
     }
     pose(dt2, t2, rx) {
       const H3 = this.hands;
@@ -25834,6 +26312,15 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
         px = lerp(px, lerp(0.62, 0.3, ck), re2);
         py = lerp(py, 0.12, re2);
         pr3 = lerp(pr3, 0.1, re2);
+        if (this.gripView > 1e-3) {
+          const w2 = this.gripView;
+          x2 = lerp(x2, d2 > 0 ? 0.265 : 0.36, w2);
+          y2 = lerp(y2, d2 > 0 ? 0.018 : -0.2, w2);
+          z2 = lerp(z2, d2 > 0 ? -0.5 : -0.45, w2);
+          px = lerp(px, d2 > 0 ? 0.72 : 0.24, w2);
+          py = lerp(py, d2 * 0.05, w2);
+          pr3 = lerp(pr3, -d2 * 0.26, w2);
+        }
         if (this.swimView > 1e-3) {
           const s2 = this.swimView, beat = this.swimBeat, reach = 0.5 + 0.5 * Math.cos(beat);
           x2 = lerp(x2, 0.21 + 0.108 * (1 - reach), s2);
@@ -25905,7 +26392,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     }
   } };
   var opt = Object.assign({ q: "auto", sens: 1, fov: 66, snd: true, mot: !matchMedia("(prefers-reduced-motion:reduce)").matches, world: "jungle" }, store.get("opt", {}));
-  var WHY = { skullBite: "Caught by the leaping skulls", reefFangs: "Caught by the shoal", sharkBite: "Taken by the reef shark", kraken: "Dragged beneath the tide", sandworm: "Taken by the sandworm", roadStone: "Shattered", roadLoom: "Unravelled", roadScan: "Erased", flytrap: "Swallowed by the bloom", roadGuard: "Caught in the crush", skyStrike: "Knocked from the heights", crossfire: "Caught in crossfire", crushedBelow: "Buried alive", blades: "Cut apart", sweepRoute: "Cut down", surge: "Overtaken", ambush: "Caught below", drown: { jungle: "The water keeps you", desert: "Swallowed", ocean: "Lost at sea" }, swept: "Carried off", void: "It lets you fall", fell: "You fell", laser: "Unmade", boulder: "Crushed", wheel: "Broken on the wheel", mine: "Crushed", ray: "Taken", ram: "Impaled", axe: "Cleaved", anchor: "Crushed", worm: "Devoured", eel: "Devoured", lightning: "Struck down", plasma: "Burned hollow", geyser: "Burned hollow", spores: "You breathed it in", sword: "Cleaved", hand: "Swatted", tentacle: "Crushed", arrow: "Pierced", roller: "Crushed", column: "Crushed" };
+  var WHY = { thorn: "Pierced by a thorn", skullBite: "Caught by the leaping skulls", reefFangs: "Caught by the shoal", sharkBite: "Taken by the reef shark", kraken: "Dragged beneath the tide", sandworm: "Taken by the sandworm", roadStone: "Shattered", roadLoom: "Unravelled", roadScan: "Erased", flytrap: "Swallowed by the bloom", roadGuard: "Caught in the crush", skyStrike: "Knocked from the heights", crossfire: "Caught in crossfire", crushedBelow: "Buried alive", blades: "Cut apart", sweepRoute: "Cut down", surge: "Overtaken", ambush: "Caught below", drown: { jungle: "The water keeps you", desert: "Swallowed", ocean: "Lost at sea" }, swept: "Carried off", void: "It lets you fall", fell: "You fell", laser: "Unmade", boulder: "Crushed", wheel: "Broken on the wheel", mine: "Crushed", ray: "Taken", ram: "Impaled", axe: "Cleaved", anchor: "Crushed", worm: "Devoured", eel: "Devoured", lightning: "Struck down", plasma: "Burned hollow", geyser: "Burned hollow", spores: "You breathed it in", sword: "Cleaved", hand: "Swatted", tentacle: "Crushed", arrow: "Pierced", roller: "Crushed", column: "Crushed" };
   var Q6 = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: 0.35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: 0.7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
   var renderer;
   var post;
@@ -26162,7 +26649,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     for (const k2 of ["menu", "pause", "over"]) $2(k2).hidden = k2 !== s2;
     $2("hud").hidden = !!s2;
   }
-  var EV = { boneLeap: [16, 0.1], shoal: [22, 0], swimKick: [6, 0], bikeStart: [12, 0.11], motor: [8, 0], wakeRush: [28, 0.06], roadDodge: [24, 0.08], vineWake: [35, 0], vineStrike: [23, 0.08], vineBite: [17, 0.32], routeAlarm: [24, 0], routeShot: [18, 0.06], routeWind: [26, 0], routeFire: [30, 0.27], routeHint: [15, 0], blade: [13, 0.25], windup: [26, 0.2], slam: [44, 2.4], draw: [24, 0], loose: [26, 0.8], rumble: [24, 0.8], burst: [26, 1.5], jet: [13, 0.15], thud: [22, 0.9], crack: [9, 0.35], bolt: [30, 1.4] };
+  var EV = { vineGrip: [12, 0.12], vineRelease: [12, 0.08], thornShot: [41, 0], boneLeap: [16, 0.1], shoal: [22, 0], swimKick: [6, 0], bikeStart: [12, 0.11], motor: [8, 0], wakeRush: [28, 0.06], roadDodge: [24, 0.08], vineWake: [35, 0], vineStrike: [23, 0.08], vineBite: [17, 0.32], routeAlarm: [24, 0], routeShot: [18, 0.06], routeWind: [26, 0], routeFire: [30, 0.27], routeHint: [15, 0], blade: [13, 0.25], windup: [26, 0.2], slam: [44, 2.4], draw: [24, 0], loose: [26, 0.8], rumble: [24, 0.8], burst: [26, 1.5], jet: [13, 0.15], thud: [22, 0.9], crack: [9, 0.35], bolt: [30, 1.4] };
   for (const d2 of Object.values(DEF)) {
     Object.assign(EV, d2.events);
     Object.assign(Sound.prototype, d2.sfx);
@@ -26317,6 +26804,24 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
   }
   function bloomOmen(g2) {
     const o2 = $2("omen"), b2 = cur.route.bloomCue;
+    const r2 = cur.route, q2 = r2.thornCue;
+    const grip = !g2.dead && g2.parkour && g2.support?.vine && !g2.vineReach && r2.u(g2.z) > g2.support.b - 6;
+    const nowShot = !!q2?.called && !g2.dead;
+    $2("jump").classList.toggle("roadCue", !!grip || nowShot && q2.type === "low");
+    $2("crouch").classList.toggle("roadCue", nowShot && q2.type === "high");
+    if (q2 && !g2.dead) {
+      o2.hidden = false;
+      o2.dataset.type = q2.type;
+      o2.classList.toggle("now", q2.called);
+      const direction2 = q2.side * r2.sign < 0 ? "‹ Left" : "Right ›";
+      const dodge = q2.type === "standard" ? !q2.locked ? "Sidestep" : q2.dir * r2.sign > 0 ? "Move right ›" : "‹ Move left" : q2.type === "low" ? "Jump" : "Crouch";
+      const label2 = direction2 + " · " + q2.type + " thorn";
+      const action2 = dodge + (q2.called && q2.type !== "standard" ? " now" : "");
+      if ($2("bearing").textContent !== label2) $2("bearing").textContent = label2;
+      if ($2("action").textContent !== action2) $2("action").textContent = action2;
+      $2("meter").firstChild.style.transform = "scaleX(" + clamp(1 - q2.eta / (q2.travel + q2.wind)) + ")";
+      return;
+    }
     o2.hidden = !b2 || !!g2.dead;
     const now = !o2.hidden && b2.locked;
     $2("crouch").classList.toggle("biteCue", now);
@@ -26973,7 +27478,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     },
     put(o2) {
       const g2 = player, z2 = o2.z ?? lerp(cur.z0, cur.z1, o2.k || 0);
-      Object.assign(g2, { dead: null, x: o2.x || 0, z: z2, best: Math.min(g2.best, z2), y: o2.y ?? (cur.floor(o2.x || 0, z2, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o2.y === void 0, on: null, climb: null, support: null, parkour: false, slide: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, fell: false });
+      Object.assign(g2, { dead: null, x: o2.x || 0, z: z2, best: Math.min(g2.best, z2), y: o2.y ?? (cur.floor(o2.x || 0, z2, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o2.y === void 0, on: null, climb: null, support: null, parkour: false, swing: null, vineReach: null, canopy: false, vineFlight: false, slide: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, fell: false });
       laser.on = true;
       laser.z = z2 + (o2.gap || 24);
       look.yaw = o2.yaw || 0;

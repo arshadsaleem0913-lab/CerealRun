@@ -7,6 +7,7 @@ import { planAttacks, updateAttacks, encounterHit, warning } from './encounters.
 import { planCrossingTraps, moveCrossingTraps, crossingHit, crossingHint } from './crossingTraps.js';
 import { planRoadAttacks,updateRoadAttacks,roadAttackHit } from './roadAttacks.js';
 import { plantBlooms, moveBlooms, bloomHit } from './blooms.js';
+import { vineHint } from './vines.js';
 import { planTrench,moveShoals,shoalHit } from './trench.js';
 import { dressCrossing } from './routeArt.js';
 
@@ -29,9 +30,9 @@ export function insertCrossing(plan, s0, seed, biome, d, loop=0) {
   // Insert only at a safe bank. The original sets, including missing bridge
   // segments, keep their lane objects and the same relative timing.
   const banks = lanes.map((l,i) => l.kind === 'ground' && i >= 6 && i <= 24 ? i : -1).filter(i=>i>=0);
-  // Reserve two more 10-lane stretches for the bike, above and below it.
+  // Reserve two more 10-lane stretches for the bike and canopy crossings.
   // The world has already been generated. Move its tail and exit together.
-  const extra = biome==='grid' ? 20 : 0;
+  const extra = biome==='grid' || biome==='jungle' ? 20 : 0;
   const index = r.pick(banks) ?? 2, count = r.int(21,22)+extra;
   const part = Array.from({length:count},()=>({kind:'crossing', blocked:[], items:[], boxes:[], posts:[], walls:[]}));
   lanes.splice(index,0,...part);
@@ -85,7 +86,9 @@ class Crossing {
     if(this.biome!=='sunken')this.box(2.25,8.75,12.5,14.1,-.63, -bottom-clearance-.63,'lintel',false);
     const pad=(x,u,y)=>this.pads.push({x,u,y,until:-100});
     for(const side of [-1,1])pad(10*side,1.35,0);
+    if(this.biome==='jungle')this.vines=[];
     planSky(this,random);
+    if(this.vines)for(const b of this.surfaces)if(b.sky)b.canopy=true;
     planAttacks(this,random);
     if(this.secret)pad(7.05,26,bottom);
     if(this.biome==='sunken')planTrench(this);
@@ -262,6 +265,10 @@ class Crossing {
     }
     if(this.secret && p.y< -1 && u>20.5 && u<25 && x>5.5)return this.theme[2]+'   ·   Follow the light';
     if(p.riding && u<14)return touch?'Bike · Steer with the stick · Tap Jump':'Bike · A/D to steer · Space to jump';
+    if(this.vines && p.parkour && u>47 && (u<110 || p.swing || p.vineFlight) && !p.support?.shortcut){
+      if(this.alert?.sky && !p.swing)return warning(this);
+      return vineHint(this,p,u,touch);
+    }
     const road=crossingHint(this,p,u,x,touch);
     if(road)return road;
     if(this.alert)return warning(this);

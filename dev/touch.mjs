@@ -112,6 +112,74 @@ try{
   }
   await touch('touchCancel');
   console.log('Both bloom warnings, lit Crouch button and quick taps passed');
+  // Tap Jump at the glowing vine and steer three consecutive crossings.
+  await page.evaluate(()=>{
+    const g=GAME;g.snap({b:'jungle',seed:5});
+    const r=g.cur.route,v=r.vines[0];
+    g.put({x:v.from.x*r.sign,z:r.origin-v.lip+8,y:r.high});g.p.ground=true;
+  });
+  await touch('touchStart',{...running,y:304});
+  await touch('touchMove',running);
+  for(let i=0;i<3;i++){
+    const ready=await page.evaluate(()=>{
+      const g=GAME,r=g.cur.route,p=g.p;
+      for(let j=0;j<120 && !p.dead;j++){
+        g.hud(g.step(1/60));
+        if(p.support?.vine && p.support.b-r.u(p.z)<3.5)break;
+      }
+      return [p.dead,document.getElementById('jump').classList.contains('roadCue')];
+    });
+    assert.deepEqual(ready,[null,true]);
+    await touch('touchStart',running,jump);
+    await touch('touchEnd',jump);
+    const direction=await page.evaluate(()=>{
+      const g=GAME;
+      for(let j=0;j<56 && !g.p.swing;j++)g.hud(g.step(1/60));
+      return g.p.swing?.v.dir*g.cur.route.sign;
+    });
+    assert(Math.abs(direction)===1);
+    await touch('touchMove',{...running,x:82+direction*74});
+    await page.waitForFunction(d=>GAME.stick.x*d>.6,direction,{timeout:4000});
+    await page.evaluate(()=>{for(let j=0;j<36;j++)GAME.hud(GAME.step(1/60));});
+    await touch('touchMove',running);
+    await page.waitForFunction(()=>Math.abs(GAME.stick.x)<.05,null,{timeout:4000});
+    const landed=await page.evaluate(()=>{
+      const g=GAME,p=g.p,r=g.cur.route,target=p.swing.v.to;
+      for(let j=0;j<112 && !p.ground && !p.dead;j++)g.hud(g.step(1/60));
+      return [p.dead,p.support===target,p.parkour];
+    });
+    assert.deepEqual(landed,[null,true,true]);
+  }
+  await touch('touchCancel');
+  for(const index of [0,1,2]){
+    await page.evaluate(i=>{
+      const g=GAME;g.snap({b:'jungle',seed:5});
+      const r=g.cur.route;
+      g.put({x:0,z:r.origin-r.thorns[i].trigger+1,y:0});g.p.ground=true;
+    },index);
+    await touch('touchStart',{...running,y:304});
+    await touch('touchMove',running);
+    const q=await page.evaluate(i=>{
+      const g=GAME,r=g.cur.route,q=r.thorns[i];
+      for(let j=0;j<160 && !q.called && !g.p.dead;j++)g.hud(g.step(1/60));
+      const key=q.type==='low'?'jump':'crouch';
+      return {type:q.type,dir:q.dir*r.sign,lit:document.getElementById(key).classList.contains('roadCue')};
+    },index);
+    if(q.type==='standard'){
+      await touch('touchMove',{...running,x:82+q.dir*74});
+      await page.waitForFunction(d=>GAME.stick.x*d>.6,q.dir,{timeout:4000});
+    }else{
+      assert(q.lit);
+      await touch('touchStart',running,q.type==='low'?jump:{id:2,x:rects[3].x+37,y:rects[3].y+37});
+    }
+    const clear=await page.evaluate(i=>{
+      const g=GAME;for(let j=0;j<70;j++)g.hud(g.step(1/60));
+      return !g.p.dead && g.cur.route.thorns[i].eta<-.1;
+    },index);
+    assert(clear,q.type);
+    await touch('touchCancel');
+  }
+  console.log('Three touch vine transfers and three thorn dodges passed');
   // Dodge both passes without teleporting between them. Aim the stick
   // diagonally after the actual lane cue, then run straight into the sweep.
   for(const b of ['ocean','sunken']){

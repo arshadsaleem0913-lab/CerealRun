@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse
 document.body.classList.toggle('touch', touch);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('oblivion.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oblivion.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchMedia('(prefers-reduced-motion:reduce)').matches, world: 'jungle' }, store.get('opt', {}));
-const WHY = { skullBite:'Caught by the leaping skulls', reefFangs:'Caught by the shoal', sharkBite:'Taken by the reef shark', kraken:'Dragged beneath the tide', sandworm:'Taken by the sandworm', roadStone:'Shattered', roadLoom:'Unravelled', roadScan:'Erased', flytrap:'Swallowed by the bloom', roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
+const WHY = { thorn:'Pierced by a thorn', skullBite:'Caught by the leaping skulls', reefFangs:'Caught by the shoal', sharkBite:'Taken by the reef shark', kraken:'Dragged beneath the tide', sandworm:'Taken by the sandworm', roadStone:'Shattered', roadLoom:'Unravelled', roadScan:'Erased', flytrap:'Swallowed by the bloom', roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
 
 let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stormT = 4, stare = 0, zoom = 0; const lamps = [];
@@ -76,7 +76,7 @@ let cardTO; function card() { $('cardt').textContent = NAMES[cur.biome]; $('card
 function screen(s) { for (const k of ['menu', 'pause', 'over']) $(k).hidden = k !== s; $('hud').hidden = !!s; }
 
 // ---------- what each event in the world sounds and feels like
-const EV = { boneLeap:[16,.1], shoal:[22,0], swimKick:[6,0], bikeStart:[12,.11], motor:[8,0], wakeRush:[28,.06], roadDodge:[24,.08], vineWake:[35,0], vineStrike:[23,.08], vineBite:[17,.32], routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
+const EV = { vineGrip:[12,.12], vineRelease:[12,.08], thornShot:[41,0], boneLeap:[16,.1], shoal:[22,0], swimKick:[6,0], bikeStart:[12,.11], motor:[8,0], wakeRush:[28,.06], roadDodge:[24,.08], vineWake:[35,0], vineStrike:[23,.08], vineBite:[17,.32], routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
 function events() {
   const g = player; for (const e of cur.events) {
@@ -136,6 +136,23 @@ function omen(g) {
 }
 function bloomOmen(g){
   const o=$('omen'),b=cur.route.bloomCue;
+  const r=cur.route,q=r.thornCue;
+  const grip=!g.dead && g.parkour && g.support?.vine && !g.vineReach && r.u(g.z)>g.support.b-6;
+  const nowShot=!!q?.called && !g.dead;
+  $('jump').classList.toggle('roadCue',!!grip || (nowShot && q.type==='low'));
+  $('crouch').classList.toggle('roadCue',nowShot && q.type==='high');
+  if(q && !g.dead){
+    o.hidden=false;o.dataset.type=q.type;
+    o.classList.toggle('now',q.called);
+    const direction=q.side*r.sign<0?'‹ Left':'Right ›';
+    const dodge=q.type==='standard'?(!q.locked?'Sidestep':q.dir*r.sign>0?'Move right ›':'‹ Move left'):q.type==='low'?'Jump':'Crouch';
+    const label=direction+' · '+q.type+' thorn';
+    const action=dodge+(q.called && q.type!=='standard'?' now':'');
+    if($('bearing').textContent!==label)$('bearing').textContent=label;
+    if($('action').textContent!==action)$('action').textContent=action;
+    $('meter').firstChild.style.transform='scaleX('+clamp(1-q.eta/(q.travel+q.wind))+')';
+    return;
+  }
   o.hidden=!b || !!g.dead;
   const now=!o.hidden && b.locked;
   $('crouch').classList.toggle('biteCue',now);
@@ -302,6 +319,6 @@ async function boot() {
 }
 // handle for automated play-testing
 window.GAME = { step, render, view, play, menu, hud, look, held, stick, opt, bolt, Section, mkSection, get p() { return player; }, get cur() { return cur; }, get next() { return next; }, get laser() { return laser; }, get state() { return state; }, get T() { return T; }, post: () => post, cam: () => cam, scene: () => scene, renderer: () => renderer, setTier, need, ORDER, get fit() { return [tier, +scale.toFixed(2), fits]; }, MAT, U,
-  snap(o) { startB = ORDER.indexOf(o.b); seed = o.seed || 3; const s = new Section(o.b,0,o.d||0,seed*131+5,o.loop||0); s.finish(); newRun(s); state = 'play'; screen(null); }, put(o) { const g = player, z = o.z ?? lerp(cur.z0, cur.z1, o.k || 0); Object.assign(g, { dead: null, x: o.x || 0, z, best: Math.min(g.best, z), y: o.y ?? (cur.floor(o.x || 0, z, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o.y === undefined, on: null, climb: null, support:null, parkour:false, slide:0, slideReady:0, slideBuffer:0, duckHeld:false, launch:null, fell: false }); laser.on = true; laser.z = z + (o.gap || 24); look.yaw = o.yaw || 0; look.pitch = o.pitch || 0; } };
+  snap(o) { startB = ORDER.indexOf(o.b); seed = o.seed || 3; const s = new Section(o.b,0,o.d||0,seed*131+5,o.loop||0); s.finish(); newRun(s); state = 'play'; screen(null); }, put(o) { const g = player, z = o.z ?? lerp(cur.z0, cur.z1, o.k || 0); Object.assign(g, { dead: null, x: o.x || 0, z, best: Math.min(g.best, z), y: o.y ?? (cur.floor(o.x || 0, z, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o.y === undefined, on: null, climb: null, support:null, parkour:false, swing:null, vineReach:null, canopy:false, vineFlight:false, slide:0, slideReady:0, slideBuffer:0, duckHeld:false, launch:null, fell: false }); laser.on = true; laser.z = z + (o.gap || 24); look.yaw = o.yaw || 0; look.pitch = o.pitch || 0; } };
 addEventListener('error', e => { if (state === 'load') $('lmsg').textContent = 'Something failed while loading: ' + e.message; });
 boot();

@@ -1,14 +1,14 @@
 # Vertical routes in Oblivion Line
 
-Open **Oblivion Line.html** in a WebGL 2 browser. No server or internet connection is required. The crossing adds 41 or 42 lanes to The Dead Signal and 21 or 22 to each other world, with a clear approach and return. The original 36 lanes remain in order. A gold lift leads up, a blue opening leads below, and the middle remains open. Only some tunnels have a second lift.
+Open **Oblivion Line.html** in a WebGL 2 browser. No server or internet connection is required. The crossing adds 41 or 42 lanes to The Drowned Wood and The Dead Signal and 21 or 22 to each other world, with a clear approach and return. The original 36 lanes remain in order. A gold lift leads up, a blue opening leads below, and the middle remains open. Only some tunnels have a second lift.
 
 ## Verified runs
 
-The table counts successful automated crossings in offline Chrome. Each run began on the approach and had to return to the middle level on foot before the crossing ended. The two surface lifts were tested separately. The last two columns cover running past a lift and deliberately falling from the upper route to a clear middle landing.
+The table counts successful automated crossings in offline Chrome. Each clear began on the approach and returned to the middle level on foot before the crossing ended. The four intentional canopy deaths are counted separately. The two surface lifts were tested separately. The last two columns cover running past a lift and deliberately falling from the upper route to a clear middle landing.
 
 | World | Middle | Upper, both sides | Tunnel to ramp | Tunnel to upper | Missed lift | Fall to middle |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| The Drowned Wood | 4 | 8 | 4 | 3 | 4 | 4 |
+| The Drowned Wood | 4 | 8 | 4 | 3 | 4 | 0 |
 | The Bone Waste | 4 | 8 | 4 | 3 | 4 | 4 |
 | The Black Tide | 4 | 8 | 4 | 3 | 4 | 4 |
 | The Hollow Orbit | 4 | 8 | 4 | 3 | 4 | 4 |
@@ -16,17 +16,17 @@ The table counts successful automated crossings in offline Chrome. Each run bega
 | The Temple Below | 4 | 8 | 4 | 3 | 4 | 4 |
 | The Endless Loom | 4 | 8 | 4 | 3 | 4 | 4 |
 | The Dead Signal | 4 | 8 | 4 | 3 | 4 | 4 |
-| **Total** | **32** | **64** | **32** | **24** | **32** | **32** |
+| **Total** | **32** | **64** | **32** | **24** | **32** | **28** |
 
-Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 final runs cleared at the first starting phase. Each high route had to visit every intermediate platform and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
+Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 checks passed at the first starting phase, with 212 clears and four intended flower bites. Each high route had to visit every intermediate platform and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
 
-Average crossing times were 8.05 s above, 10.26 s through the shortcut, 11.96 s on the road and 13.50 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
+Average crossing times were 9.03 s above, 11.19 s through the shortcut, 13.62 s on the road and 15.20 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
 
 Separate full-length runs went from spawn through the exit gate in each world using the middle path on seed 5. The player crossed moving platforms, hazards and the new stretch under normal stamina, one-hit death and laser rules. The Crimson Ascent run encountered all three charm heights.
 
 ## Parkour and hazards
 
-- A separate simulation used all eight worlds, seeds 1–100, difficulty values from 0 to 2.2, 40/60/90 Hz steps, and selected later-loop combinations. It cleared 5,120 of 5,120 crossings, including upper, tunnel, shortcut, middle, missed launch and fall cases, using the player movement code. This excludes rendering and unrelated enemies. Each of the seven platform sequences appeared. All 26 remaining upper and underground attack variants were checked for advance warning, a hit, an escape and separation from the road.
+- A separate simulation used all eight worlds, seeds 1–100, difficulty values from 0 to 2.2, 40/60/90 Hz steps, and selected later-loop combinations. All 5,120 checks passed with 5,020 clears and 100 deliberate flower bites. The tests covered upper, tunnel, shortcut, middle, missed launch and fall cases, using the player movement code. This excludes rendering and unrelated enemies. Each of the seven platform sequences appeared. All 28 upper and underground attack variants were checked for advance warning, a hit, an escape and separation from the road.
 - Held jumps peaked at 1.12 m and taps at 0.61 m on a level Bone Waste landing. The player could sprint while winded, jump late or buffer a jump, reverse direction in flight, ride moving supports, fall through a fading span and resume normal stamina after leaving the high route.
 - Discrete keyboard events in the standalone game cleared both high lines in The Bone Waste on seeds 3, 5, 8 and 11 at difficulty 1.8. The controller adjusted its steering every 100 ms.
 - Before the main-floor attack update, Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 362, 335 and 328 draw calls on approach, above and below. The earlier parkour build counted 344, 289 and 282 at the same three views. The additional hazards increased triangle counts by less than 1% in these views. Median times for the route update and collision queries were 6.7, 7.3 and 5.4 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
@@ -58,6 +58,16 @@ Offline Chrome cleared both attacks with keyboard events and with emulated multi
 The new charges in the seven worlds outside The Drowned Wood passed 972 simulated dodges. The runner reacted either immediately or after 310 ms for a sidestep and 180 ms for a jump or crouch. All 486 intentional misses resulted in a hit. The checks used 40, 60 and 90 Hz ticks, three difficulties, and running, sprinting and winded starts. The tests checked the warning sounds and locked trajectory. Neither the tunnel nor the high path triggered a charge in 324 isolation checks.
 
 In offline Chrome with touch emulation, the runner steered away from the giant squid, jumped the sweeping tentacles and cleared both sharks by steering and ducking. The matching touch button lit up for each second pass and cleared afterwards. A first-person check caught black silhouettes in The Hollow Orbit. Making the sky calculation safe for negative inputs restored lighting on the road, spire and stones.
+
+## Drowned Wood vines and thorns
+
+The crossing gained 72 m. Across 120 generated layouts, the original 36 lanes and approach kept their spacing and the gate moved 72 m farther away. The 189 offline cases outside this world matched the previous recordings. Each of eight canopy runs and three shortcut runs crossed all three vine gaps and slid under the final bar. The upper routes took 14.92 to 15.33 seconds. A seed 5 run cleared the main road and entered The Bone Waste after 39.55 seconds.
+
+The six vines across both lines were tested at 40, 60 and 90 Hz on four layouts. All 216 correctly steered trials landed. Skipping the grab, steering the wrong way or never steering produced 216 flower bites. The laser killed 72 swinging players. Four shots per crossing gave 192 successful vertical and lateral dodges and 96 hits when no dodge was attempted. The test checked locked aim, sounds and separation from the other routes.
+
+The offline keyboard test crossed both lines, starting on the first vine deck. The touch test crossed three consecutive gaps and dodged each thorn height. Early touch replays missed a vine and a sideways dodge when the simulation advanced before the stick input arrived. Waiting for Chrome to deliver each stick movement fixed the replay. No physical phone was used.
+
+In the seed 5 approach view at 640 × 360 with low graphics, Chrome drew 1,468,222 triangles in 448 calls before the extension. The longer layout initially drew 2,181,856 triangles. Replacing chains of overlapping spheres and cylinders with continuous curved roots brought that down to 1,644,256 triangles in 404 calls. Chrome used software WebGL. Physical phone frame rates remain unmeasured.
 
 ## Drowned Wood ambushes
 

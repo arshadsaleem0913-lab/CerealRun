@@ -2,6 +2,7 @@
 // towards the runner. The stalk grows along a cubic curve to the jaw hinge.
 import {THREE as T, M, clamp, lerp, smooth, at, merge} from './core.js';
 import {fx} from './fx.js';
+import {growVines} from './vineArt.js';
 import {LOCK} from './blooms.js';
 
 export function growBlooms(r,kit){
@@ -15,6 +16,9 @@ export function growBlooms(r,kit){
   const pit=paint(0x160514,0x410e20,.16);
   const bone=paint(0xffedbc,0xffc481,.55);
   const amber=paint(0xfc5f1a,0xff8b23,1.66);
+  const violet=paint(0x8121c9,0xaa18ff,3.75);
+  const light=paint(0xeedaff,0xe776ff,4.8);
+  const vines=growVines(r,{...kit,green,leaf,paint});
   const V=(...a)=>new T.Vector3(...a);
   const half=own(new T.SphereGeometry(1,28,10,0,Math.PI*2,0,Math.PI*.5));
   const rim=own(new T.TorusGeometry(1,.066,7,36));
@@ -50,7 +54,7 @@ export function growBlooms(r,kit){
   const veins=own(merge(ridges)),seeds=own(merge(pollen));
   const fangs=own(merge(teeth)),speckles=own(merge(spots)),collar=own(merge(petals));
   const joints=12,up=V(0,1,0),dir=V(),last=V(),point=V();
-  for(const b of r.blooms){
+  for(const b of [...r.blooms,...r.spitters,r.catcher]){
     const side=b.side||1;
     const base=V(b.overhead?0:side*13.33,b.overhead?6.32:1.27,-b.home-1.6);
     const rest=V(b.overhead?0:side*8.65,b.overhead?4.42:2.25,-b.home-.87);
@@ -63,7 +67,7 @@ export function growBlooms(r,kit){
           put(ball,k%2?leaf:green,x,6.15-k*.14,b.home+1.56,1.24,.24,.68,.05,k,.25*d);
         }
       }
-    }else{
+    }else if(!b.catcher){
       for(let i=0;i<8;i++){
         const a=(i-3.5)*.34;
         put(ball,i%2?leaf:green,base.x-side*.58,1.21,b.home+1.54,.47,2.14,.33,a,0,side*.53);
@@ -96,16 +100,18 @@ export function growBlooms(r,kit){
     const link=new T.Object3D();
     const path=new T.CubicBezierCurve3(base,V(),V(),g.position);
     b.pose=(t,p,u)=>{
-      const awake=b.start!==null;
-      const caught=p?.dead==='flytrap' && b.snapped && -b.eta<p.deadT+.15;
-      const visible=Math.abs(u-b.home)<42 && (!p || p.y>-.6 || caught);
+      const fall=b.catcher && p?.canopy && (p.dead==='flytrap' || (!p.swing && p.y<r.high-1.08));
+      const shot=b.spitter && r.thorns.find(q=>q.plant===b && q.start!==null && !q.done);
+      const awake=!b.spitter && b.start!==null;
+      const caught=p?.dead==='flytrap' && b.snapped && (fall || -b.eta<p.deadT+.15);
+      const visible=b.catcher?!!fall:Math.abs(u-b.home)<42 && (!p || p.y>-.6 || caught);
       g.visible=stalk.visible=fronds.visible=visible;
       target.visible=false;
       if(!visible)return;
       const ease=awake?smooth(0,.57,t-b.start)*(1-smooth(.17,1.13,-b.eta)):0;
       const lunge=smooth(.35,0,b.eta)*(1-smooth(.12,.82,-b.eta));
       const flash=b.locked && b.eta>0;
-      const open=caught?1-smooth(.025,.32,p.deadT):
+      let open=caught?1-smooth(.025,.32,p.deadT):
         .075+.065*Math.sin(2.65*t+b.home)+.86*b.charge*(1-smooth(-.045,.095,-b.eta));
       const aim=lerp(rest.x,b.aimX,ease);
       const sway=.32*Math.sin(t*1.89+b.home)*(1-lunge);
@@ -122,12 +128,30 @@ export function growBlooms(r,kit){
       const look=clamp((g.position.x-aim)*-.14,-.83,.83);
       g.rotation.set((b.overhead?.37:.12)*(1-lunge),look*(1-lunge),
         side*(b.overhead?.12:.53)*(1-lunge)*Math.cos(t*1.6));
+      if(fall){
+        const rise=caught?smooth(0,.24,p.deadT):0;
+        open=caught?open:1;
+        base.set(Math.sign(p.x*r.sign)*13,1.1,-u-1);
+        g.position.set(p.x*r.sign,p.y+.36+1.3*rise,-u-2.2+rise*1.94);
+        g.rotation.set(-.4*(1-smooth(0,.18,p.deadT)),0,0);
+      }
+      if(b.spitter){
+        const age=shot?t-shot.start:0;
+        const extend=shot?smooth(0,.42,age)*(1-smooth(.18,.78,age-shot.wind)):0;
+        const bearing=shot?Math.atan2(shot.aimX-12.65*side,shot.source-shot.aimU):-side*.74;
+        g.scale.setScalar(.87);
+        g.position.set(lerp(side*12.1,side*12.65-.88*Math.sin(bearing),extend),
+          lerp(2.18+.15*Math.cos(t*2),shot?.y??2,extend),
+          lerp(-b.home,-(shot?.source??b.home)-.88*Math.cos(bearing),extend));
+        g.rotation.set(0,bearing,.12*Math.cos(t*2));
+        open=.19+(shot?.85*smooth(0,shot.wind,age)*(1-smooth(0,.26,age-shot.wind)):0);
+      }
       crown.rotation.z=.15*Math.sin(t*2);
       for(const {pivot,lip,d} of jaws){
         pivot.rotation.x=-d*(.055+.79*open);
-        lip.material=flash?blue:amber;
+        lip.material=b.spitter?violet:flash?blue:amber;
       }
-      throat.material=flash?blue:amber;
+      throat.material=b.spitter?light:flash?blue:amber;
       throat.scale.setScalar(.89+.077*open+.052*Math.sin(t*18)*ease);
       if(flash && !r.holes.some(h=>b.aimU>=h.a && b.aimU<=h.b && b.aimX>=h.x0 && b.aimX<=h.x1)){
         target.visible=true;
@@ -160,8 +184,32 @@ export function growBlooms(r,kit){
       }
     };
   }
-  return (t,p)=>{
+  const spike=group(0,0,0);
+  const core=mesh(spike,kit.gem,light,0,0,0,.177,.177,.54);
+  const barb=mesh(spike,kit.tip,light,0,0,.32,.126,.86,.126);
+  barb.rotation.x=Math.PI/2;
+  for(let i=0;i<7;i++){
+    const a=i*2*Math.PI/7;
+    const petal=mesh(spike,kit.tip,violet,.196*Math.cos(a),.196*Math.sin(a),-.23,.089,.84,.09);
+    petal.quaternion.setFromUnitVectors(up,V(.42*Math.cos(a),.42*Math.sin(a),-.85).normalize());
+  }
+  const halo=mesh(spike,ring,violet,0,0,-.24,.29);
+  return (t,p,dt)=>{
     const u=p?r.u(p.z):0;
     for(const b of r.blooms)b.pose(t,p,u);
+    for(const b of r.spitters)b.pose(t,p,u);
+    r.catcher.pose(t,p,u);
+    vines(t,p,u,dt);
+    const q=r.thorns.find(q=>q.start!==null && !q.done && q.u>u-1.4);
+    spike.visible=!!q;
+    if(!q)return;
+    spike.position.set(q.x,q.y,-q.u);
+    spike.rotation.set(0,Math.atan2(q.aimX-12.65*q.side,q.source-q.aimU),t*8,'YXZ');
+    spike.scale.setScalar(.2+.8*smooth(0,q.wind,t-q.start));
+    halo.scale.setScalar(.32+.065*Math.cos(26*t));
+    core.scale.z=q.locked?.63:.27;
+    if(dt>0 && !p?.dead)fx.add.emit(q.locked?6:2,{
+      p:[q.x*r.sign,q.y,r.origin-q.u],spread:[.17,.17,.17],vel:[0,.22,0],vs:[.47,.64,.47],
+      col:[3.5,.19,6],size:.118,life:.24,g:-.8,stretch:.38});
   };
 }

@@ -14,7 +14,9 @@ At sprint speed, tap **C** or **Left Ctrl** to slide. On touch, push the stick t
 
 **Gold lifts** lead to two elevated parkour lines. When the stamina bar turns gold and shows ∞, hold sprint and aim for the next rim. Jump at the paired gold marks. Ride a spring straight through its glowing rings. If you miss, try to land back on the road.
 
-**In The Drowned Wood**, a hanging plant and a second plant at the roadside track you. Wait through the amber warning. Tap **C**, **Left Ctrl** or **Crouch** as the jaws glow blue and **Slide now** appears. You can dodge even when winded. Holding crouch from the start leaves you too tall.
+**In The Drowned Wood**, a hanging plant and a second plant at the roadside track you. Wait through the amber warning. Tap **C**, **Left Ctrl** or **Crouch** as the jaws glow blue and **Slide now** appears. You can dodge even when winded. Holding crouch from the start leaves you too tall. Farther down the road, two purple flowers shoot thorns. Jump low shots, duck high shots and sidestep the middle ones when the arrow appears.
+
+**In the canopy**, tap **Space** or **Jump** at each gold vine marker. Once you catch it, steer left or right with **A/D** or the stick toward the glowing landing. Return to straight ahead when prompted. The vine releases automatically. There are three swings on either line. A flower catches you if you fall before the final runout.
 
 **On The Dead Signal’s main road**, a neon bike accelerates automatically. The ride lasts about ten seconds. Look for pink lights at the sides of the road before the next pair of attacks. Steer with **A/D**, the arrow keys or the stick. Dodge tall blocks, jump the low blocks and weave between pillars. Use **Space** or **Jump** for the red barrier. Crouching and sliding return when the bike disengages.
 

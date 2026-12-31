@@ -21,7 +21,7 @@ export function planAttacks(r,random){
   function add(kind,u,x,action,sky=false){
     const o={kind,u,x,action,sky,y:sky?r.high:floor,cx:x,cu:u,active:false,
       started:null,age:0,warning:false,shot:shots.has(kind),ceiling:ceiling.has(kind),
-      strip:low.has(kind)||kind==='grid',dx:0,dz:0,low:0,top:0};
+      strip:low.has(kind)||kind==='grid'||kind==='roots',dx:0,dz:0,low:0,top:0};
     r.attacks.push(o);
     return o;
   }
@@ -54,10 +54,10 @@ export function planAttacks(r,random){
       const u=last.u+step*i;
       if(i%2){
         const high=(i===3)===right;
-        add('grid',u,5.5,high?'Duck':'Jump').width=6.5;
+        add(r.vines?(high?'roots':'spikes'):'grid',u,5.5,high?'Duck':'Jump').width=6.5;
       }else{
         const side=i===4?last.side:-last.side;
-        add(i===4?'rotor':'wall',u,5.5+1.46*side,side>0?'Left':'Right').side=side;
+        add(r.vines?(i===4?'charge':'rootWall'):i===4?'rotor':'wall',u,5.5+1.46*side,side>0?'Left':'Right').side=side;
       }
     }
   }
@@ -110,7 +110,7 @@ export function updateAttacks(r,t,p,u,x){
     }else if(o.strip){
       o.dx=o.width/2;o.dz=.34;
       const raised=rise*(1-smooth(1.56,1.86,a));
-      if(kind==='grid' && o.action==='Duck'){o.low+=1.3;o.top=o.low+1.8*raised;}
+      if(o.action==='Duck'){o.low+=1.3;o.top=o.low+1.8*raised;}
       else o.top=o.low+.66*raised;
       o.active=o.active && raised>.05;
     }else if(o.ceiling){
@@ -121,7 +121,7 @@ export function updateAttacks(r,t,p,u,x){
       o.cx+=o.aim;
       o.cu+=3.6-Math.max(0,a)*6.2;
       o.dx=.94;o.dz=.94;o.top=floor+1.88;
-      o.active=o.active && o.cu>33.6;
+      o.active=o.active && o.cu>o.u-4.25;
     }else{
       o.cx+=side*1.84*(1-rise);
       if(kind==='rotor'){o.dx=1.18;o.top=floor+2.36;o.dz=.29;}

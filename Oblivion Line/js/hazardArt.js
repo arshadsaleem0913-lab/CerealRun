@@ -6,7 +6,7 @@ import { THREE as T, MDL, FAR, clamp } from './core.js';
 // geometry. A rotating child keeps the centre of mass on the attack path.
 export function armEncounters(r,kit){
   const {group,mesh,box,put,world,cube,ball,drum,tip,gem,ring,
-    deck,pale,metal,dark,glow,red,blue,gold}=kit;
+    deck,pale,metal,dark,glow,red,blue,gold,wall}=kit;
   function prop(g,id,mat,x,y,z){
     const geo=FAR[id]||MDL[id];
     if(!geo.boundingBox)geo.computeBoundingBox();
@@ -122,7 +122,12 @@ export function armEncounters(r,kit){
         mesh(g,ring,mat,0,0,.03,.36);
       }
     }else if(o.strip){
-      if(k==='grid'){
+      if(k==='roots'){
+        for(let j=-7;j<=7;j++){
+          mesh(g,tip,wall,j*.43,0,0,.26,.97,.27).rotation.z=Math.PI+.13*Math.cos(j);
+        }
+        mesh(g,cube,blue,0,-.4,0,o.width,.06,.13);
+      }else if(k==='grid'){
         for(let i=-2;i<=2;i++)mesh(g,cube,mat,0,i*.22,0,o.width,.065,.22);
       }else{
         const n=Math.ceil(o.width/.4);
@@ -151,6 +156,11 @@ export function armEncounters(r,kit){
       for(let i=0;i<10;i++){
         const a=i*Math.PI/5;
         mesh(g,tip,metal,Math.sin(a),Math.cos(a),0,.22,.42,.19).rotation.z=-a;
+      }
+    }else if(k==='rootWall'){
+      for(let j=-2;j<=2;j++){
+        mesh(g,drum,wall,j*.51,0,0,.33,2.75,.43).rotation.z=.14*Math.sin(j);
+        mesh(g,tip,red,j*.51,.3,.43,.14,.7,.13).rotation.x=1.22;
       }
     }else if(k==='charge'){
       prop(g,world==='jungle'?'croc':'isopod',deck,2.04,1.89,2.26);

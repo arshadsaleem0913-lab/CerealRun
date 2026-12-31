@@ -42,7 +42,11 @@ These encounters replace the opening barricade and sweep on the main floor. The 
 
 After the sandworm, both gaps between the moving frames get the same attack. The two skulls flanking your lane spring together and the third covers the other opening. Watch for blue eyes and downward arrows to slide or red eyes and upward arrows to jump. Use a fresh C, Left Ctrl or Crouch press on **Slide now**. Even a winded runner can slide under the 0.94 m clearance. On **Jump now**, hold Space or Jump. Stay between the frames after the skulls pass.
 
-### Drowned Wood blooms
+### Drowned Wood canopy and blooms
+
+The crossing is 72 m longer than before. After the first parkour sequence or hidden lift, each of the three 11.8 m gaps needs a vine. Jump at a gold knot with Space or Jump. Steer as prompted with A/D or the stick, then straighten up. The vine lets go automatically. A fall feeds a bloom. The final slide and drop to the road are still safe when timed correctly.
+
+Two violet flowers on opposite banks fire four thorns after the road hurdle. Jump the low shot, duck the high one and move sideways after a standard shot locks. The tips and particles are decorative. The glowing core uses the same moving-body collision test as a Crimson Ascent charm. The extended root hollow has closing roots, spikes and a charging creature.
 
 The first two surface barricades in The Drowned Wood are replaced by a hanging bloom and a lateral bite. Watch for the amber warning and listen for the rustle. The jaws and HUD turn blue as the attack locks. Tap C, Left Ctrl or Crouch within the next 0.43 s. This timed dodge works without sprinting or stamina. A slide lowers the player to 0.80 m, below the 0.92 m bite. A held crouch alone is 1.04 m tall. A quick sidestep can also leave the locked bite area.
 
@@ -77,6 +81,8 @@ Run the following from this directory with Chrome installed. Browser tests use a
 - `node replay.mjs` plays the inputs in `run-*.json` through the bundled game's simulation from spawn to the next world. Each run starts at simulation time zero. The Dead Signal replay also measures riding time, distance, all six waves and dismount. The recorded inputs use a 25 ms tick.
 - `node offline-crossings.mjs` runs the branch tests against the standalone HTML. It starts at the approach, plays inputs through the crossing, and verifies the return to the road. It saves detailed results in `crossings.json`.
 - `node keys.mjs` uses discrete keyboard events for both high lines on four Bone Waste layouts in Chrome.
+- `node canopy.mjs` checks steering, missed grabs, falls, laser contact, the grip distance from the pivot and the four thorns at three update rates.
+- `node canopy-view.mjs` checks keyboard play across both vine paths, flower bites and spike dodges in the offline game. Supply an output directory to capture frames.
 - `node blooms.mjs` checks tracking, locked aim, vertical separation and early, late and missed reactions at three tick rates.
 - `node bloom-view.mjs` follows both bites in Chrome. Supply an output directory to capture the charge, lock, strike and snap.
 - `node trench.mjs` exercises swim controls, fish collisions, vent launches, laser deaths and normal exits at three tick rates.

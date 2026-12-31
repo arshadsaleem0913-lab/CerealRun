@@ -48,6 +48,17 @@ export class Sound {
     this.tone(590,95,.29,.36*v,'triangle',1,0,.009,p);
     this.hiss(3600,170,.5,.62*v,1.14,1,.05,p);
   }
+  vineGrip(v,p) {
+    this.hiss(3200,470,.46,.56*v,1.2,1,.025,p);
+    this.tone(188,62,.28,.48*v,'triangle',1,0,.013,p);
+  }
+  vineRelease(v,p) {
+    this.hiss(530,3400,.32,.47*v,1.4,1,.055,p);
+  }
+  thornShot(v,p) {
+    this.hiss(5100,870,.41,.75*v,1.33,1,.012,p);
+    this.tone(1440,265,.39,.26*v,'sine',1,0,.01,p);
+  }
   vineWake(v,p) {
     this.hiss(410,2380,.71,.72*v,1.3,1,.19,p);
     for(let i=0;i<3;i++)this.tone(116+i*19,62,.22,.32*v,'triangle',1,i*.12,.022,p);

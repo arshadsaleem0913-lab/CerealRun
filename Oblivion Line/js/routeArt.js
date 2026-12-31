@@ -51,7 +51,27 @@ export function dressCrossing(r,S){
     const len=dir.length(), e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(up,dir.normalize()));
     put(geo,mat,...mid,r,len,r,e.x,e.y,e.z);
   }
+  const roots=new Map();
   function arc(mat,points,w){
+    if(r.vines){
+      // Every rib of a given shape repeats down the road. One continuous
+      // tapered tube replaces fourteen overlapping cylinders and spheres.
+      const u=points[0][2],key=[w,points[0][0],points.at(-1)[1]].join('/');
+      if(!roots.has(key)){
+        const path=new T.CatmullRomCurve3(points.map(([x,y,z])=>V(x,y,u-z)));
+        const tube=own(new T.TubeGeometry(path,14,w,10,false));
+        const {position,normal}=tube.attributes;
+        for(let i=0;i<position.count;i++){
+          const shrink=w*.24*Math.floor(i/11)/14;
+          position.setXYZ(i,position.getX(i)-normal.getX(i)*shrink,
+            position.getY(i)-normal.getY(i)*shrink,position.getZ(i)-normal.getZ(i)*shrink);
+        }
+        roots.set(key,tube);
+      }
+      put(roots.get(key),mat,0,0,u);
+      put(ball,mat,...points.at(-1),w*.76);
+      return;
+    }
     const path=new T.CatmullRomCurve3(points.map(v=>V(v[0],v[1],-v[2])));
     const p=path.getPoints(14);
     for(let i=1;i<p.length;i++){
@@ -208,9 +228,9 @@ export function dressCrossing(r,S){
   }
   const pool=mesh(root,cube,magma,5.5+1.4*r.pool.side,-4.5,-(r.pool.a+r.pool.b)/2,3.7,.25,r.pool.b-r.pool.a);
   pool.visible=r.pool.enabled;
-  const animateBlooms=r.blooms && growBlooms(r,{own,root,group,mesh,put,line,stone,drum,ball,ring,blue,wall});
+  const animateBlooms=r.blooms && growBlooms(r,{own,root,group,mesh,put,line,stone,drum,ball,ring,blue,wall,gem,gold,tip});
   const animateAttacks=armEncounters(r,{own,stone,root,group,mesh,box,put,world,cube,ball,drum,tip,gem,ring,
-    deck,pale,metal,dark,glow,red,blue,gold});
+    deck,pale,metal,dark,glow,red,blue,gold,wall});
   // A suspended roadway with a different load-bearing structure in each world.
   for(const side of [-1,1]){
     const x=10*side, end=r.last;
@@ -256,7 +276,7 @@ export function dressCrossing(r,S){
         for(let a=11;a<end-4;a+=11.2)
           arc(pale,[[edge,base-3.7,a],[edge,base-1.3,a+1.8],[edge,base-.35,a+5.6],[edge,base-1.3,a+9.4],[edge,base-3.7,a+11.2]],.46);
       }else if(world==='loom'||world==='jungle'||world==='ocean'){
-        for(let i=0;i<4;i++)line(i%2?metal:deck,[edge-k*i*.25,base-.44,11],[edge-k*i*.25,base-.44,end],.077);
+        for(let i=0;i<4;i++)line(i%2?metal:deck,[edge-k*i*.25,base-.44,11],[edge-k*i*.25,base-.44,r.vines?56:end],.077);
       }else if(world==='grid'){
         for(let a=11;a<end;a+=1.8)box(signal,edge,base-.31,a,.09,.19,1.22);
       }
@@ -355,7 +375,7 @@ export function dressCrossing(r,S){
     pool.position.y=r.pool.y-.125;
     swimArt?.(t,dt,p);
     animateAttacks(t,p,dt);
-    animateBlooms?.(t,p);
+    animateBlooms?.(t,p,dt);
     for(const b of r.surfaces)if(b.mesh){
       b.mesh.visible=!b.gone; b.mesh.position.y=b.y;
       b.mesh.position.x=b.x;
