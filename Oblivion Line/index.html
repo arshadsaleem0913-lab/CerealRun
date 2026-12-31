@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oblivion Line</title>
+<meta name="claude:search" content="Oblivion Line is a first-person runner in the spirit of Crossy Road crossed with a dark fantasy action game. The player sprints, jumps and climbs through a drowned forest, a desert of giant bones, a storm-black sea and a ruined cathedral in orbit, dodging swinging blades, slamming tentacles and collapsing floors, while colossal cosmic-horror creatures watch from the horizon and a wall of red lasers erases the world behind. Realistic 3D, played with keyboard and mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" as="font" type="font/woff2" href="font/fell-sc.woff2" crossorigin>
+<link rel="modulepreload" href="lib/three.module.min.js">
+<style>
+@font-face{font-family:"Fell SC";src:url(font/fell-sc.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Fell;font-style:italic;src:url(font/fell-italic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Spectral;font-weight:400;src:url(font/spectral-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Spectral;font-weight:600;src:url(font/spectral-600.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--ink:#ece5d6;--dim:#ece5d6b5;--hot:#ff4526;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#050605;color:var(--ink);font:17px/1.5 Spectral,Georgia,serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2,.num{font-family:"Fell SC",Georgia,serif;font-weight:400;line-height:.86;margin:0;letter-spacing:.005em}
+button{font:600 18px/1.2 Spectral,Georgia,serif;color:var(--ink);background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+[hidden]{display:none!important}button:disabled{opacity:.45;cursor:default}#wait,#wait2{color:var(--dim);font-size:16px}
+.go{font:400 34px/1 "Fell SC",Georgia,serif;padding:11px 34px 14px;background:var(--ink);color:#0b0a08}
+.go:hover{background:#fff}
+.sub{color:var(--dim)}.sub:hover{color:#fff}
+.pane{position:fixed;inset:0;display:flex;flex-direction:column;gap:20px;overflow:auto;padding:max(24px,var(--t)) max(5vw,20px,var(--r)) max(34px,var(--b)) max(5vw,20px,var(--l));background:linear-gradient(80deg,#040504e6 0,#04050494 32%,#04050400 64%),linear-gradient(0deg,#040504c0,#04050400 48%)}
+.pane>*{flex:none}.pane>:first-child{margin-top:auto}.pane h1{font-size:clamp(50px,min(12.5vw,16.5vh),158px)}.pane p{margin:0;max-width:42ch;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
+.worlds{display:flex;flex-wrap:wrap;gap:2px 26px;max-width:780px}.worlds button{color:var(--dim);border-bottom:1px solid transparent;font-size:19px}.worlds button[aria-pressed=true]{color:#fff;border-color:var(--hot)}.worlds button:hover{color:#fff}
+.keys{display:grid;grid-template-columns:repeat(2,auto max-content);justify-content:start;gap:1px 18px;font-size:15px;color:var(--dim)}.keys b:nth-of-type(even){padding-left:16px}.keys b{color:var(--ink);font-weight:600}
+label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}select,input[type=range]{accent-color:var(--hot);font:16px Spectral,serif;color:var(--ink)}select{background:#0d0e0c;border:1px solid #ece5d655;padding:8px 10px;min-height:44px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 12px #000c,0 0 2px #0009}
+#left{position:absolute;top:max(20px,var(--t));left:max(26px,var(--l))}#score{font-size:clamp(46px,6vw,66px)}#best{font-size:14px;color:var(--dim);margin:2px 0 10px}
+.bar{display:block;height:6px;background:#0009;border:1px solid #ece5d640;width:min(46vw,250px)}.bar b{display:block;height:100%;width:100%}
+#st b{background:linear-gradient(#a9b97a,#6d7d43)}#st.dry b{background:#8a2a1c}
+#gap{position:absolute;top:max(24px,var(--t));right:max(26px,var(--r));text-align:right;font-size:15px}#gap .bar{margin-top:6px;width:min(32vw,220px)}#gap b{background:var(--hot);width:0;margin-left:auto}
+#card{position:absolute;left:6vw;right:6vw;top:27%;text-align:center;opacity:0;transition:opacity 1.1s}#card.on{opacity:1}#card h2{font-size:clamp(46px,8.6vw,112px)}#card p{font:italic 400 clamp(18px,2.2vw,25px)/1.35 Fell,Georgia,serif;margin:18px 0 0;color:var(--dim)}
+#tip{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);font-size:18px;transition:opacity .6s;width:max-content;max-width:88vw;text-align:center}
+#routeHint{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:max-content;max-width:85vw;text-align:center;font:italic 400 clamp(16px,2.1vw,22px)/1.2 Fell,serif;color:#fff2ce;padding:9px 26px;text-shadow:0 1px 3px #000;background:linear-gradient(90deg,transparent,#070608cc 18%,#070608cc 82%,transparent)}
+body.touch #routeHint{bottom:31%;max-width:78vw}
+@media(max-height:530px){body.touch #routeHint{bottom:9%;max-width:42vw}}
+#omen{--hue:#ffcb67;position:absolute;top:max(4.5vh,var(--t));left:50%;transform:translateX(-50%);width:220px;text-align:center;padding:6px 0 12px;background:radial-gradient(ellipse at center,#11030add 8%,transparent 72%);text-shadow:0 1px 4px #060104,0 1px 10px #060104}
+#omen[data-type=high]{--hue:#88efff}#omen[data-type=standard]{--hue:#ffacf4}
+#bearing{display:block;font-size:12px;font-weight:600;letter-spacing:.18em;color:var(--hue);text-transform:uppercase}
+#action{display:block;font:400 31px/1.1 "Fell SC",serif;color:#fff7e5}
+#omen.now #action{color:var(--hue);text-shadow:0 1px 3px #100409,0 0 10px currentColor}
+#meter{position:relative;display:block;margin:6px auto 0;width:132px;height:2px;background:#190a0bbb;box-shadow:0 0 2px #000b}
+#meter::before,#meter::after{content:"";position:absolute;width:5px;height:5px;top:-2px;transform:rotate(45deg);border:1px solid var(--hue);background:#1b0a14}
+#meter::before{left:-8px}#meter::after{right:-8px}
+#meter i{display:block;height:100%;background:var(--hue);box-shadow:0 0 7px var(--hue);transform:scaleX(0)}
+#omen.now #meter i{height:3px}
+#touch #crouch{right:calc(max(26px,var(--r)) + 99px);bottom:calc(max(40px,var(--b)) + 70px);width:74px;height:74px;font-size:15px;border-color:#b2ecf2b3}
+#touch #crouch[aria-pressed=true]{background:#164f58ca;border-color:#cdffff}
+@media(max-width:800px){#omen{top:calc(max(20px,var(--t)) + 96px)}#action{font-size:26px}#bearing{font-size:11px}}
+@media(max-height:560px) and (min-width:580px){#omen{top:max(8px,var(--t))}#action{font-size:25px}#bearing{font-size:11px}body.touch #tip{bottom:12%;max-width:40vw;font-size:14px}}
+#over{align-items:center;text-align:center;gap:26px;background:radial-gradient(120% 60% at 50% 50%,#030303d9 0,#030303a6 45%,#0303034d 100%);animation:in .9s both}#over>:last-child{margin-bottom:auto}#over h2{font-size:clamp(58px,12vw,150px);color:#c8301b}#over p{color:var(--ink);font-size:19px}#over .row{justify-content:center}@keyframes in{from{opacity:0}}
+#pause h2{font-size:clamp(48px,8vw,92px)}
+body.touch #tip{bottom:39%}#touch{position:fixed;inset:0;pointer-events:none}#touch button{position:absolute;pointer-events:auto;touch-action:none;background:#0506058c;border:1px solid #ece5d655;border-radius:50%}
+#jump{right:max(26px,var(--r));bottom:max(40px,var(--b));width:92px;height:92px}#behind{right:calc(max(26px,var(--r)) + 104px);bottom:max(28px,var(--b));width:66px;height:66px;font-size:13px}#hold{right:calc(max(26px,var(--r)) + 6px);bottom:calc(max(40px,var(--b)) + 106px);width:58px;height:58px;font-size:13px}
+#stick{position:absolute;width:128px;height:128px;margin:-64px;border-radius:50%;border:1px solid #ece5d655;background:#05060560;opacity:0;transition:opacity .2s}#stick.on{opacity:1}#stick.run{border-color:var(--ink);box-shadow:0 0 0 7px #ece5d622}#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ece5d6aa}
+#load{position:fixed;inset:0;background:#050605;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:0 max(5vw,20px) 12vh;transition:opacity 1s}#load h1{font-size:clamp(50px,min(12.5vw,18.5vh),158px)}#load i{display:block;height:3px;background:#ffffff1c;max-width:520px}#load i b{display:block;height:100%;width:0;background:var(--hot);transition:width .2s}#lmsg{color:var(--dim)}
+@media(max-width:600px){.pane{gap:14px;background:linear-gradient(0deg,#040504f2,#0405049c 58%,#04050426)}#over{background:#030303b3}.worlds{display:grid;grid-template-columns:auto auto;justify-content:start;gap:0 14px}.worlds button{font-size:clamp(15px,4.6vw,18px);text-align:left;justify-self:start}.keys{grid-template-columns:auto 1fr}.keys b:nth-of-type(even){padding-left:0}}
+#opts:not([hidden])~.keys{display:none}
+@media(max-height:700px){.pane{gap:15px}}
+@media(max-height:560px){.pane h1{font-size:54px}.pane h1 br{display:none}.pane{gap:8px}.keys{display:none}#card{top:26%}#card h2{font-size:44px}#card p{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="left"><div id="score" class="num">0 m</div><div id="best"></div><span class="bar" id="st" role="img" aria-label="Stamina"><b></b></span></div>
+  <div id="gap"><span id="gapt">Laser</span><span class="bar"><b id="gapb"></b></span></div>
+  <div id="card"><h2 id="cardt"></h2><p id="cardl"></p></div>
+  <div id="tip"></div><div id="routeHint" hidden></div>
+  <div id="omen" hidden><span id="bearing"></span><span id="action"></span><span id="meter"><i></i></span></div>
+  <div id="touch" hidden><div id="stick"><i></i></div><button id="hold" aria-pressed="false">Sprint</button><button id="behind">Look back</button><button id="crouch" aria-pressed="false" hidden>Crouch</button><button id="jump">Jump</button></div>
+</div>
+<section id="menu" class="pane" hidden>
+  <h1>Oblivion <br>Line</h1>
+  <p>The wall behind you unmakes everything it touches. Run. Things far larger than you are watching, and they do not need you to win.</p>
+  <div class="worlds" id="worlds" role="group" aria-label="Start in"></div>
+  <div class="row"><button class="go" id="play">Run</button><button class="sub" id="opt" aria-expanded="false">Settings</button><span id="wait" role="status"></span></div>
+  <div class="row" id="opts" hidden>
+    <label>Graphics <select id="q"><option value="auto">Automatic</option><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></label>
+    <label>Look speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+    <label>Field of view <input id="fov" type="range" min="54" max="86" step="1" value="66"></label>
+    <label><input id="snd" type="checkbox" checked> Sound</label>
+    <label><input id="mot" type="checkbox" checked> Camera shake</label>
+  </div>
+  <div class="keys" id="keys"></div>
+</section>
+<section id="pause" class="pane" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="sub" id="quit">Main menu</button></div></section>
+<section id="over" class="pane" hidden><h2 id="why"></h2><p id="res"></p><div class="row"><button class="go" id="again">Run again</button><button class="sub" id="retry"></button><button class="sub" id="home">Main menu</button></div><span id="wait2" role="status"></span></section>
+<div id="load"><h1>Oblivion<br>Line</h1><div id="lmsg">Gathering stone, bark and bone</div><i><b id="lbar"></b></i></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
