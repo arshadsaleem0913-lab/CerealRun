@@ -20,16 +20,23 @@ The table counts successful automated crossings in offline Chrome. Each run bega
 
 Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 final runs cleared at the first starting phase. Each high route had to visit both intermediate platforms and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
 
-Average crossing times were 7.30 s above, 9.55 s through the shortcut, 11.88 s on the road and 11.92 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
+Average crossing times were 7.30 s above, 9.55 s through the shortcut, 11.25 s on the road and 11.79 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
 
 Separate full-length runs went from spawn through the exit gate in each world using the middle path on seed 5. The player crossed moving platforms, hazards and the new stretch under normal stamina, one-hit death and laser rules. The Crimson Ascent run encountered all three charm heights.
 
 ## Parkour and hazards
 
-- A separate simulation used all eight worlds, seeds 1–100, difficulty values from 0 to 2.2, 40/60/90 Hz steps, and selected later-loop combinations. It cleared 5,120 of 5,120 crossings, including upper, tunnel, shortcut, middle, missed launch and fall cases, using the player movement code. This excludes rendering and unrelated enemies. Each of the seven platform sequences appeared. All 27 new attack variants were checked for advance warning, a hit, an escape and separation from the road.
+- A separate simulation used all eight worlds, seeds 1–100, difficulty values from 0 to 2.2, 40/60/90 Hz steps, and selected later-loop combinations. It cleared 5,120 of 5,120 crossings, including upper, tunnel, shortcut, middle, missed launch and fall cases, using the player movement code. This excludes rendering and unrelated enemies. Each of the seven platform sequences appeared. All 26 remaining upper and underground attack variants were checked for advance warning, a hit, an escape and separation from the road.
 - Held jumps peaked at 1.12 m and taps at 0.61 m on a level Bone Waste landing. The player could sprint while winded, jump late or buffer a jump, reverse direction in flight, ride moving supports, fall through a fading span and resume normal stamina after leaving the high route.
 - Discrete keyboard events in the standalone game cleared both high lines in The Bone Waste on seeds 3, 5, 8 and 11 at difficulty 1.8. The controller adjusted its steering every 100 ms.
 - Before the main-floor attack update, Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 362, 335 and 328 draw calls on approach, above and below. The earlier parkour build counted 344, 289 and 282 at the same three views. The additional hazards increased triangle counts by less than 1% in these views. Median times for the route update and collision queries were 6.7, 7.3 and 5.4 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
+
+## Swimming, bike and sandworm
+
+- In The Temple Below, automated swimming tests cleared 36 normal exits and 27 vent launches across four seeds, three difficulties and three tick rates. All 36 swimmers who drifted without dodging were hit. A tap lifted the swimmer, release allowed them to sink, and diving accelerated their descent. The laser still killed the swimmer. The four offline tunnel times ranged from 10.40 to 10.98 seconds.
+- In The Dead Signal, the first test input still tried to slide into the final barrier and died. The four updated offline bike runs cleared it with two jumps per run and no slides. The seed 5 full replay reached the next world without crouching.
+- In The Bone Waste, the old runner clipped the enlarged sandworm at frame 608. A wider sidestep cleared its mouth. The new recording also jumped the exposed back and reached the gate.
+- Chrome touch emulation checked Rise, Dive, the return to Jump, hiding Crouch on the bike, steering and jumping together.
 
 ## Main-floor attacks
 

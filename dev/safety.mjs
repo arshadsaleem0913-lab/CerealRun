@@ -32,15 +32,24 @@ for(const b of ORDER){
       assert(Math.abs(s.floor(0,z,1)?.y??-20)<.14,b+' seam at '+z);
     }
     put(3.4,10.35,-4.5);
-    advance(38,{f:1});
-    assert(r.u(p.z)<12.5 && !p.dead,b+' low ceiling blocks');
-    advance(20,{f:1,crouch:true});
-    assert(r.u(p.z)>12.5 && p.crouched);
-    advance(1,{f:1});
-    assert(p.crouched && p.cam.position.y < -3.22);
-    p.jump();advance(7,{f:1});
-    assert(p.y+p.height<=-3.21 && !p.dead,b+' ceiling while jumping');
-    advance(20,{f:1});assert(!p.crouched);
+    if(r.trench){
+      advance(8,{f:1});
+      assert(p.swimming && !p.ground && p.height<1);
+      p.jump();advance(22,{f:1,hold:true});
+      assert(p.y> -3 && p.y+p.height<-.69 && !p.dead);
+      advance(7,{crouch:true});
+      assert(p.vy<0 && !p.crouched);
+    }else{
+      advance(38,{f:1});
+      assert(r.u(p.z)<12.5 && !p.dead,b+' low ceiling blocks');
+      advance(20,{f:1,crouch:true});
+      assert(r.u(p.z)>12.5 && p.crouched);
+      advance(1,{f:1});
+      assert(p.crouched && p.cam.position.y < -3.22);
+      p.jump();advance(7,{f:1});
+      assert(p.y+p.height<=-3.21 && !p.dead,b+' ceiling while jumping');
+      advance(20,{f:1});assert(!p.crouched);
+    }
     // A surface charge cannot hit the same coordinates in the vault or on the sky path.
     assert.equal((r.incoming||r.blooms).length,2);
     if(r.incoming){

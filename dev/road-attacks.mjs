@@ -9,7 +9,7 @@ import {roadAttackHit} from '../Oblivion Line/js/roadAttacks.js';
 import assert from 'node:assert/strict';
 
 const p=new Player(new THREE.PerspectiveCamera(),new Sound());
-const causes={ocean:'kraken',sunken:'sharkBite',desert:'roadBone',space:'roadStone',
+const causes={ocean:'kraken',sunken:'sharkBite',desert:'sandworm',space:'roadStone',
   heaven:'sword',grid:'roadScan',loom:'roadLoom'};
 let hits=0,clears=0,protectedRuns=0;
 const errors=[];

@@ -53,6 +53,10 @@ for(const world of ORDER){
   start(0,3);p.vz=0;run(1,true);
   assert(!p.slide && p.height===1.04,'ordinary crouch at rest');
   start(0,3);run(40,true);
+  if(world==='grid'){
+    assert(p.riding && !p.slide && !p.crouched && -p.vz>12,'bike cancels crouch');
+    start(0,-7);run(40,true);
+  }
   assert(!p.slide && p.crouched && p.st<90,'hold ends in crouch with ordinary cost');
   start(0,3);run(2,true);p.jump();run(1);
   assert(!p.slide && p.vy>0,'jump cancels slide');

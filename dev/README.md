@@ -16,19 +16,25 @@ Press crouch once at sprint speed for a 0.56 s slide. It uses existing momentum.
 
 At the road exit, steer between the moving pillars and pick a side. Blue downward arrows mark the slide or duck lane, and red upward arrows mark the jump lane. The same blue cue appears on the final high landing. Look for amber bands on broken tree bridges in The Drowned Wood.
 
+### Swimming and riding
+
+The Temple Below replaces the tunnel lintel, traps and pool with four shoals. The current moves the swimmer forward. Steer with A/D, tap Space for a stroke, hold it to keep swimming up, release to sink, or dive with C or Left Ctrl. Touch uses Rise and Dive. Swim over the gold vent to stay in the trench or dive to the bottom of the vent for the high shortcut. The ramp restores running.
+
+The Dead Signal equips a bike on the main road after the launch pads. Its motor accelerates to 12.5–13.22 m/s depending on difficulty. Use Space to jump and steer with A/D on the ground or in flight. Sprint, crouch and slide are disabled until dismount. The final ground barrier requires a jump or a detour around its edge. The sky route still has its slide.
+
 ### Main-floor charges
 
 These encounters replace the opening barricade and sweep on the main floor. The first attack tracks your position briefly. When the direction appears, step out of its path. The second has a separate warning. Jump as the low attack arrives or keep low until the high attack passes. On touch, the corresponding button lights up.
 
 | World | Sidestep | Second pass |
 | --- | --- | --- |
-| The Bone Waste | Rolling skull | Jump the ribs |
+| The Bone Waste | Sandworm | Jump the exposed back |
 | The Black Tide | Giant squid | Jump its sweeping tentacles |
 | The Hollow Orbit | Falling spire | Duck under the orbiting stones |
 | The Crimson Ascent | Spirit blades | Duck under the sword fan |
 | The Temple Below | Reef shark | Duck under the rising shark |
 | The Endless Loom | Loose spool | Jump the thread |
-| The Dead Signal | Rogue sentry | Jump the scan line |
+| The Dead Signal | Tall data block | Jump the low blocks |
 
 ### Drowned Wood blooms
 
@@ -67,6 +73,8 @@ Run the following from this directory with Chrome installed. Browser tests use a
 - `node keys.mjs` uses discrete keyboard events for both high lines on four Bone Waste layouts in Chrome.
 - `node blooms.mjs` checks tracking, locked aim, vertical separation and early, late and missed reactions at three tick rates.
 - `node bloom-view.mjs` follows both bites in Chrome. Supply an output directory to capture the charge, lock, strike and snap.
+- `node trench.mjs` exercises swim controls, fish collisions, vent launches, laser deaths and normal exits at three tick rates.
+- `node movement-view.mjs` uses keyboard events for the trench, bike and sandworm in Chrome. Optionally supply an output directory for screenshots.
 - `node road-attacks.mjs` tests every charge and second pass, sound triggers, aim lock, missed and timed responses, and isolation from other routes.
 - `node road-view.mjs` checks the prompts in offline Chrome. Supply an output directory to save first-person views and optionally list the world IDs to test.
 - `node road.mjs` checks the outer edges of the road, moving pillars, fatal bar contacts, slide speed and jump cancellation.

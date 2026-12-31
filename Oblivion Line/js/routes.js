@@ -7,6 +7,7 @@ import { planAttacks, updateAttacks, encounterHit, warning } from './encounters.
 import { planCrossingTraps, moveCrossingTraps, crossingHit, crossingHint } from './crossingTraps.js';
 import { planRoadAttacks,updateRoadAttacks,roadAttackHit } from './roadAttacks.js';
 import { plantBlooms, moveBlooms, bloomHit } from './blooms.js';
+import { planTrench,moveShoals,shoalHit } from './trench.js';
 import { dressCrossing } from './routeArt.js';
 
 export const themes = {
@@ -77,17 +78,21 @@ class Crossing {
     this.box(2.25,8.75,this.ramp,this.finish,0,.5,'incline');
     for(const x of [2,9])this.box(x-.25,x+.25,-.5,this.finish,0,5,'wall',false);
     this.box(2.25,8.75,-.62,-.4,0,5,'wall',false);
-    this.box(2.25,8.75,12.5,14.1,-.63, -bottom-clearance-.63,'lintel',false);
+    if(this.biome!=='sunken')this.box(2.25,8.75,12.5,14.1,-.63, -bottom-clearance-.63,'lintel',false);
     const pad=(x,u,y)=>this.pads.push({x,u,y,until:-100});
     for(const side of [-1,1])pad(10*side,1.35,0);
     planSky(this,random);
     planAttacks(this,random);
     if(this.secret)pad(7.05,26,bottom);
-    this.traps.push({kind:this.theme[3],x:4.22,u:19.6,y:bottom});
+    if(this.biome==='sunken')planTrench(this);
+    else this.traps.push({kind:this.theme[3],x:4.22,u:19.6,y:bottom});
     if(this.biome==='jungle')plantBlooms(this);
     else planRoadAttacks(this);
-    this.box(-13.5,1.5,37.6,38.35,.75,.75,'hurdle');
-    this.box(5.25,13.5,37.6,38.35,.75,.75,'hurdle');
+    if(this.biome==='grid')this.bikeSpeed=12.5+.24*this.level;
+    else{
+      this.box(-13.5,1.5,37.6,38.35,.75,.75,'hurdle');
+      this.box(5.25,13.5,37.6,38.35,.75,.75,'hurdle');
+    }
     planCrossingTraps(this,random);
   }
   build(S){this.section=S; dressCrossing(this,S);}
@@ -121,6 +126,7 @@ class Crossing {
     }
     moveSky(this,t,p,u);
     updateAttacks(this,t,p,u,x);
+    if(this.trench)moveShoals(this,t,p,u);
     moveCrossingTraps(this,t,p,u,x);
     if(this.blooms)moveBlooms(this,t,dt,p,u,x);
     else updateRoadAttacks(this,t,dt,p,u,x);
@@ -187,13 +193,14 @@ class Crossing {
       return 'routeTrap';
     }
     const hit=this.blooms?bloomHit(this,x,y,u,height):roadAttackHit(this,x,y,u,height);
-    return hit || crossingHit(this,x,y,u,height) || encounterHit(this,x,y,u,height);
+    return hit || (this.trench && shoalHit(this,x,y,u,height)) || crossingHit(this,x,y,u,height) || encounterHit(this,x,y,u,height);
   }
   begin(p,t,dt){
     if(!this.has(p.z)){p.launch=null;return;}
     const u=this.u(p.z),x=p.x*this.sign;
-    if(!p.launch && p.ground && !p.dead){
-      const pad=this.pads.find(o=>Math.abs(x-o.x)<1.21 && Math.abs(u-o.u)<1.6 && Math.abs(o.y-p.y)<.18 && t>o.until);
+    const vent=p.swimming && p.y<=bottom+.88;
+    if(!p.launch && (p.ground || vent) && !p.dead){
+      const pad=this.pads.find(o=>Math.abs(x-o.x)<1.21 && Math.abs(u-o.u)<1.6 && Math.abs(o.y-p.y)<(vent?.91:.18) && t>o.until);
       if(pad){
         pad.until=t+1.8; pad.trigger=t;
         p.launch={pad,start:t,elapsed:0};
@@ -205,10 +212,11 @@ class Crossing {
     f.elapsed=t-f.start;
     const pad=f.pad;
     if(!f.fired){
-      if(!p.ground || Math.abs(x-pad.x)>1.55 || Math.abs(u-pad.u)>2.45){
+      if((!p.ground && !p.swimming) || Math.abs(x-pad.x)>1.55 || Math.abs(u-pad.u)>2.45){
         p.launch=null; pad.trigger=undefined; return;
       }
       if(f.elapsed<WIND)return;
+      p.swimming=false;
       f.fired=true; f.age=0;
       f.speed=clamp(-p.vz+2.2,10.6,11.2);
       f.impulse=Math.sqrt((G*THRUST*.5)**2+2*G*(this.high+1.58-p.y))-G*THRUST*.5;
@@ -242,7 +250,14 @@ class Crossing {
       return 'Broken trunk   ·   Sprint and jump';
     if(p.dead || u< -this.lead-4 || u>this.length)return '';
     if(p.launch?.fired)return p.launch.pad.y<0?'':this.theme[0]+'   ·   Sprint and jump at the gold marks';
+    if(this.trench && (p.swimming || (u>=0 && u<9 && p.y<-.65))){
+      if(u<15)return touch?'Swim up or dive · Steer with the stick':'Space to rise · C to dive · A/D to steer';
+      if(this.secret && u>16.4 && u<25.4)return 'Dive to the gold vent for a lift';
+      if(u>this.ramp-5)return 'Follow the blue ramp';
+      return '';
+    }
     if(this.secret && p.y< -1 && u>20.5 && u<25 && x>5.5)return this.theme[2]+'   ·   Follow the light';
+    if(p.riding && u<14)return touch?'Bike · Steer with the stick · Tap Jump':'Bike · A/D to steer · Space to jump';
     const road=crossingHint(this,p,u,x,touch);
     if(road)return road;
     if(this.alert)return warning(this);

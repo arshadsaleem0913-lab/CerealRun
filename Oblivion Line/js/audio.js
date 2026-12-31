@@ -18,6 +18,22 @@ export class Sound {
     this.hiss(2450,240,.53,.36,1.15,1,.025);
     this.hiss(370,85,.44,.42,1,0,.046);
   }
+  shoal(v,p) {
+    this.hiss(410,2150,.88,.38*v,.92,2,.24,p);
+    this.tone(360,92,.55,.27*v,'triangle',1,0,.12,p);
+  }
+  swimKick(v,p) {
+    this.hiss(1700,215,.47,.29*v,1.1,2,.03,p);
+    this.tone(154,61,.22,.14*v,'sine',1,0,.012,p);
+  }
+  bikeStart(v,p) {
+    this.tone(45,235,1.2,.21*v,'sawtooth',1,0,.09,p);
+    this.hiss(220,2100,.74,.28*v,1.8,1,.07,p);
+  }
+  motor(v,p) {
+    this.tone(94,112,.51,.078*v,'triangle',0,0,.077,p);
+    this.hiss(370,490,.51,.095*v,4,0,.097,p);
+  }
   wakeRush(v,p) {
     this.hiss(180,1450,.88,.78*v,.74,2,.22,p);
     this.tone(96,43,.76,.68*v,'triangle',2,0,.13,p);

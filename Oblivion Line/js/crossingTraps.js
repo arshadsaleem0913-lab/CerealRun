@@ -17,8 +17,11 @@ export function planCrossingTraps(r,random){
     const radius=1.36+.083*r.level;
     add('guard',x-radius,x+radius,gate,0);
   }
-  add(leftHigh?'high':'low',-7.69,split,end,0);
-  add(leftHigh?'low':'high',split,1.98,end,0);
+  if(r.bikeSpeed)add('low',-7.69,1.98,end,0);
+  else{
+    add(leftHigh?'high':'low',-7.69,split,end,0);
+    add(leftHigh?'low':'high',split,1.98,end,0);
+  }
   for(const side of [-1,1]){
     add('high',side>0?7.99:-12.58,side>0?12.58:-7.99,r.last-1.24,r.high).side=side;
   }
@@ -66,6 +69,11 @@ export function crossingHint(r,p,u,x,touch){
     return side+(touch?'Sprint + Crouch to slide':'Sprint + C to slide');
   }
   if(p.y<-.1 || p.y>2.2 || p.parkour)return '';
+  if(r.bikeSpeed){
+    if(x<2.2 && u>34.6 && u<c.gate+.48)return 'Steer between the blocks';
+    if(x<2.2 && u>c.gate+.48 && u<c.end+.5 && x>-8.3)return 'Jump the red barrier';
+    return '';
+  }
   if(u>32.1 && u<37.6 && (x<1.85 || x>4.9))return 'Jump or move through the gap';
   if(x>2.2)return '';
   if(u>38.47 && u<c.gate+.48)return 'Run between the moving pillars';

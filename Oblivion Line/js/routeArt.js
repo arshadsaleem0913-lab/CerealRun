@@ -1,6 +1,7 @@
 // Route architecture. Static pieces are batched per geometry and material.
 // Coordinates are local to the crossing, with +x toward the hidden shaft.
 import { THREE as T, MDL, FAR, M, m4, clamp, smooth, rng } from './core.js';
+import {dressTrench} from './trenchArt.js';
 import { growBlooms } from './bloomArt.js';
 import { armEncounters } from './hazardArt.js';
 import { fx } from './fx.js';
@@ -189,7 +190,8 @@ export function dressCrossing(r,S){
       }else if(world==='ocean')model('rope',pale,x,-4.46,i+.45,.72);
     }
   }
-  for(let i=0;i<r.ramp;i+=2.1){
+  const swimArt=r.trench && dressTrench(r,{mesh,group,own,box,ball,tip,ring,gold,blue});
+  if(!r.trench)for(let i=0;i<r.ramp;i+=2.1){
     box(blue,i>28 && r.pool.enabled && r.pool.side<0?8.09:2.89,-4.485,i,.054,.03,1.41);
     if(i>25 && !r.pool.enabled)box(blue,3.89,-4.484,i,.046,.032,1.36);
   }
@@ -329,6 +331,7 @@ export function dressCrossing(r,S){
     const near=p && r.u(p.z)>-30 && r.u(p.z)<r.length+4;
     if(world==='grid')signal.emissiveIntensity=1.95+.85*Math.sin(t*14)+.5*Math.sin(t*31.3);
     pool.position.y=r.pool.y-.125;
+    swimArt?.(t,dt,p);
     animateAttacks(t,p,dt);
     animateBlooms?.(t,p);
     for(const b of r.surfaces)if(b.mesh){

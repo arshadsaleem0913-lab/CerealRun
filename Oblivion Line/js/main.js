@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse
 document.body.classList.toggle('touch', touch);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('oblivion.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oblivion.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchMedia('(prefers-reduced-motion:reduce)').matches, world: 'jungle' }, store.get('opt', {}));
-const WHY = { sharkBite:'Taken by the reef shark', kraken:'Dragged beneath the tide', roadBone:'Crushed by bone', roadStone:'Shattered', roadLoom:'Unravelled', roadScan:'Erased', flytrap:'Swallowed by the bloom', roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
+const WHY = { reefFangs:'Caught by the shoal', sharkBite:'Taken by the reef shark', kraken:'Dragged beneath the tide', sandworm:'Taken by the sandworm', roadStone:'Shattered', roadLoom:'Unravelled', roadScan:'Erased', flytrap:'Swallowed by the bloom', roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
 
 let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stormT = 4, stare = 0, zoom = 0; const lamps = [];
@@ -46,9 +46,11 @@ function show(sec) {
   $('omen').hidden = true;
   $('crouch').classList.remove('biteCue','roadCue');
   $('jump').classList.remove('roadCue');
-  $('crouch').hidden = false;
+  $('crouch').hidden = $('hold').hidden = false;
+  $('crouch').textContent='Crouch';
+  $('jump').textContent='Jump';
   $('routeHint').hidden = true;
-  held.duck = held.ctrl = held.finger = held.biteTap = 0;
+  held.duck = held.ctrl = held.finger = held.duckTap = 0;
   $('crouch').setAttribute('aria-pressed', 'false');
   scene.add(sec.group); sec.group.visible = true; setSky(sec.biome, scene, sun, hemi); fx.weather.set(sec.biome); snd.world(sec.biome); bolt.w = 0; titanFlash.value = 0; const f = ENV[sec.biome].flame; flameCol.value.setRGB(...f); MAT.fc.value.setRGB(...f); lamps.forEach(l => { l.color.setRGB(...f); l.userData.p = null; }); cur.pl = player; MAT.glyph.setRGB(...(sec.def?.glyph ? sec.def.glyph : sec.biome === 'space' ? [.5, .6, 3] : sec.biome === 'ocean' ? [.2, 1.8, 1] : [2.0, .42, .10])); MAT.eelGlow.setRGB(...(sec.biome === 'space' ? [.5, .6, 3] : [.25, 1.7, 1.1])); stare = 0; }
 function compile(sec) {
@@ -74,7 +76,7 @@ let cardTO; function card() { $('cardt').textContent = NAMES[cur.biome]; $('card
 function screen(s) { for (const k of ['menu', 'pause', 'over']) $(k).hidden = k !== s; $('hud').hidden = !!s; }
 
 // ---------- what each event in the world sounds and feels like
-const EV = { wakeRush:[28,.06], roadDodge:[24,.08], vineWake:[35,0], vineStrike:[23,.08], vineBite:[17,.32], routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
+const EV = { shoal:[22,0], swimKick:[6,0], bikeStart:[12,.11], motor:[8,0], wakeRush:[28,.06], roadDodge:[24,.08], vineWake:[35,0], vineStrike:[23,.08], vineBite:[17,.32], routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
 function events() {
   const g = player; for (const e of cur.events) {
@@ -96,8 +98,8 @@ function step(dt) {
   T += dt; U.uTime.value = T; const g = player, playing = state === 'play'; cam.getWorldDirection(camDir); cur.eye = camDir; cur.px = g.x; cur.update(T, dt, g.z);
   if (playing) {
     runT += dt; inp.f = clamp((held.f ? 1 : 0) - (held.b ? 1 : 0) + stick.y, -1, 1); inp.r = clamp((held.r ? 1 : 0) - (held.l ? 1 : 0) + stick.x, -1, 1); inp.sprint = !!(held.s || stick.run); inp.hold = !!held.j;
-    inp.crouch = !!(held.duck || held.ctrl || held.finger || held.biteTap);
-    held.biteTap=0;
+    inp.crouch = !!(held.duck || held.ctrl || held.finger || held.duckTap);
+    held.duckTap=0;
     g.update(dt, T, cur, laser.z, inp, look.behind ? look.yaw : look.yaw); if (!g.dead && g.z < cur.gateZ) enterNext();
     if (g.z < g.start - 3) laser.on = true; if (laser.on && !g.dead) { const v = 2.7 + Math.min(2.3, g.dist * .0032) - (runT < 8 ? .7 : 0); laser.z -= v * dt; laser.z = Math.min(laser.z, g.z + 36); } else if (g.dead) laser.z -= (g.dead === 'laser' ? 9 : 5) * dt;
     const nm = !g.dead ? cur.nearMiss(g.x, g.z) : 9; if (nm < 1.3 && T - lastHit > .6) { lastHit = T; snd.whoosh(clamp(1.4 - nm)); g.shake = Math.max(g.shake, .6); }
@@ -163,6 +165,14 @@ function roadOmen(g){
 }
 let hudT = 0;
 function hud(gap) { const g = player;
+  if(touch){
+    const jump=g.swimming?'Rise':'Jump';
+    if($('jump').textContent!==jump){
+      $('jump').textContent=jump;
+      $('crouch').textContent=g.swimming?'Dive':'Crouch';
+    }
+    if($('crouch').hidden!==g.riding)$('crouch').hidden=$('hold').hidden=g.riding;
+  }
   const cue=cur.route.roadCue;
   if(touch && cur.route.incoming){
     const press=!g.dead && cue?.called && cue.action;
@@ -202,7 +212,7 @@ addEventListener('keydown', e => {
   const crouch = crouchKey(e.code);
   if (crouch && state === 'play') {
     e.preventDefault();
-    if(!e.repeat && cur.route.bloomCue?.locked)held.biteTap=1;
+    if(!e.repeat && (cur.route.bloomCue?.locked || player.swimming))held.duckTap=1;
     held[crouch] = 1;
     return;
   }
@@ -228,7 +238,7 @@ duckButton.addEventListener('pointerdown', e => {
   if (duckButton.hasPointerCapture?.(e.pointerId) === false) {
     try { duckButton.setPointerCapture(e.pointerId); } catch { }
   }
-  if(cur.route.bloomCue?.locked)held.biteTap=1;
+  if((cur.route.bloomCue?.locked || player.swimming))held.duckTap=1;
   held.finger = 1;
   duckButton.setAttribute('aria-pressed', 'true');
 });
@@ -264,7 +274,7 @@ async function calibrate() { // time a few real frames, then settle on the best 
 
 // ---------- main loop with automatic resolution
 let last = 0, acc = 0, nF = 0, hold = 0, good = 0, ceil = 9;
-function view(dt) { player.camera(dt, T, cur, look); if (state === 'menu') menuCam(); cam.fov = baseFov + (player.run * player.amt * 6 + post.fx.flash * 18) * (opt.mot ? 1 : .3) - zoom * 7; cam.updateProjectionMatrix(); }
+function view(dt) { player.camera(dt, T, cur, look); if (state === 'menu') menuCam(); cam.fov = baseFov + (player.run * player.amt * 6 + player.bikeView*10 + post.fx.flash * 18) * (opt.mot ? 1 : .3) - zoom * 7; cam.updateProjectionMatrix(); }
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.max(0, now - last); last = now; const dt = clamp(raw / 1000, .002, .05); if (state === 'pause') { render(); return; }
   const n = dt > .026 ? 2 : 1; let gap; for (let i = 0; i < n; i++) gap = step(dt / n); view(dt); if (state === 'play') hud(gap); render();

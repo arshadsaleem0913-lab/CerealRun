@@ -46,6 +46,11 @@ export function planAttacks(r,random){
     const a=add(kind,49.1,11.68*side,side>0?'Left':'Right',true);
     a.side=side;
   }
+  // Keep the same random draws for the upper lane and road on old seeds.
+  if(r.biome==='sunken'){
+    r.attacks=r.attacks.filter(o=>o.sky);
+    r.pool.enabled=false;
+  }
 }
 export function updateAttacks(r,t,p,u,x){
   r.alert=null;
@@ -110,6 +115,7 @@ export function updateAttacks(r,t,p,u,x){
     const passed=u>o.cu+o.dz+.34;
     if(inTier && age>=0 && !passed && (o.warning||o.active) && !r.alert)r.alert=o;
   }
+  if(r.trench)return;
   const pool=r.pool,fin=r.attacks[1];
   pool.y=floor-.23+.53*smooth(.36,1.02,fin.age);
   if(!r.alert && pool.enabled && p?.y<-.85 && fin.age>=0 && u<pool.b)r.alert=fin;

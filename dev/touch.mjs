@@ -150,5 +150,45 @@ try{
     await touch('touchCancel');
     console.log(b,'touch sidestep and',key,'passed');
   }
+  // Check the context-sensitive buttons in both alternative movement modes.
+  const tick=n=>page.evaluate(n=>{
+    const g=GAME;
+    for(let j=0;j<n;j++){g.hud(g.step(1/60));g.view(1/60);}
+    const p=g.p;
+    return {y:p.y,vy:p.vy,vx:p.vx,vz:p.vz,dead:p.dead,swimming:p.swimming,riding:p.riding,
+      rise:document.getElementById('jump').textContent,dive:document.getElementById('crouch').textContent,
+      hidden:document.getElementById('crouch').hidden};
+  },n);
+  await page.evaluate(()=>{
+    const g=GAME;
+    g.snap({b:'sunken',seed:5});
+    g.put({x:5.5*g.cur.route.sign,y:-3.94,z:g.cur.route.origin-4});
+    g.p.ground=false;
+  });
+  const submerged=await tick(2);
+  assert(submerged.swimming && submerged.rise==='Rise' && submerged.dive==='Dive');
+  await touch('touchStart',jump);
+  await touch('touchEnd');
+  const rising=await tick(12);
+  assert(rising.vy>0 && rising.y>submerged.y+.5 && rising.vz<0);
+  await touch('touchStart',{id:2,x:rects[3].x+37,y:rects[3].y+37});
+  const down=await tick(6);
+  assert(down.vy< -4 && down.y<rising.y && !down.dead);
+  await touch('touchCancel');
+  await page.evaluate(async()=>{
+    const g=GAME;
+    await g.need('grid');g.snap({b:'grid',seed:5});
+    g.put({x:0,y:0,z:g.cur.route.origin-4});
+    g.p.ground=true;
+  });
+  const bike=await tick(23);
+  assert(bike.riding && bike.hidden && bike.rise==='Jump' && bike.vz< -11);
+  await touch('touchStart',{...running,y:304});
+  await touch('touchMove',{...running,x:146,y:304});
+  await touch('touchStart',{...running,x:146,y:304},jump);
+  const airborne=await tick(15);
+  assert(airborne.riding && airborne.vx>6 && airborne.y>.8 && !airborne.dead);
+  await touch('touchCancel');
+  console.log('Touch rise, dive, auto-drive, steering and bike jump passed');
   assert.equal(errors.length,0);
 }finally{await browser.close()}

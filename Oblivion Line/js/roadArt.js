@@ -1,6 +1,7 @@
 // All positions in this file are relative to the leading edge of the charge.
 // +Z faces the runner. The mirrored crossing root handles the other orientation.
 import {THREE as T,M,loft,at,merge,smooth} from './core.js';
+import {burrow} from './sandworm.js';
 import {Tentacle,flesh} from './titans.js';
 import {fx} from './fx.js';
 
@@ -167,23 +168,6 @@ function relic(g,q,k){
   const roller=child(g);
   roller.position.set(0,rush?1.24:high?1.64:.317,rush?-1:-.45);
   switch(q.kind){
-    case 'skull':
-      prop(roller,'skull',pale,2.25,2.29,2.03);
-      for(const s of sides){
-        mesh(roller,ball,red,s*.42,.14,.76,.25,.22,.2);
-        mesh(roller,tip,metal,s*1.06,.2,.08,.18,.65,.17).rotation.z=-s*1.1;
-      }
-      mesh(roller,ring,glow,0,0,0,1.19).rotation.y=Math.PI/2;
-      break;
-    case 'ribs':{
-      const ribs=[];
-      for(let i=-5;i<=5;i++)ribs.push(loft((t,p)=>p.set(.64*i+.22*t,.48*t-.24,-.52*Math.sin(Math.PI*t)),
-        t=>.107-.033*t,12,7));
-      mesh(roller,own(merge(ribs)),pale);
-      mesh(roller,drum,metal,0,0,0,.154,7.18,.15).rotation.z=Math.PI/2;
-      for(let i=-5;i<=5;i++)mesh(roller,ball,red,.63*i,0,0,.15,.18,.18);
-      break;
-    }
     case 'shard':
       prop(roller,'spireA',pale,1.64,2.17,1.5);
       for(const s of sides)mesh(roller,ring,glow,0,0,0,1.16).rotation.set(.38,s*.52,0);
@@ -222,12 +206,21 @@ function relic(g,q,k){
       }
       for(let j=-1;j<=1;j++)mesh(roller,drum,j?glow:red,0,.132*j,0,.053,6.5,.053).rotation.z=Math.PI/2+.034*j;
       break;
-    case 'sentry':
-      prop(roller,'sentry',pale,2.34,1.98,1.55);
-      mesh(roller,ball,red,0,0,.67,.389,.39,.33);
-      for(const s of sides)mesh(roller,cube,glow,1.14*s,0,.1,.1,1.5,.3);
+    case 'block':
+      for(let i=-1;i<=1;i++){
+        mesh(roller,cube,dark,i*.82,0,0,.79,2.38,1.65);
+        mesh(roller,cube,glow,i*.82,0,.826,.041,2.32,.024);
+        for(const s of sides){
+          mesh(roller,cube,red,i*.82,s*1.14,.83,.79,.083,.055);
+          mesh(roller,cube,red,i*.82,s*.33,.865,.84,.091,.05).rotation.z=.65*s;
+        }
+      }
       break;
     case 'scan':
+      for(let i=-4;i<=4;i++){
+        mesh(roller,cube,dark,i*.72,0,0,.69,.53,.86);
+        mesh(roller,cube,red,i*.72,.24,0,.694,.079,.90);
+      }
       for(const s of sides){
         mesh(roller,cube,dark,s*3.49,0,0,.41,.59,.81);
         mesh(roller,cube,glow,s*3.49,0,.38,.24,.47,.13);
@@ -246,7 +239,10 @@ function relic(g,q,k){
     }
     if(o.kind==='orbit')roller.rotation.x=t*3;
     if(o.kind==='swords')roller.rotation.z=rush?t*4:Math.sin(t*4)*.04;
-    if(o.kind==='sentry')roller.rotation.z=.14*Math.sin(7*t);
+    if(o.kind==='block'){
+      roller.scale.y=.96+.04*Math.sin(t*16);
+      roller.scale.x*=-(q.dir||1);
+    }
     if(o.kind==='scan')roller.scale.y=.76+.24*Math.sin(t*27);
   };
 }
@@ -255,11 +251,24 @@ export function armRoad(r,k){
   const {group,mesh,ring,red,gold,blue,world}=k;
   const wet=world==='ocean',reef=world==='sunken';
   if(wet)flood(r,k);
+  if(world==='grid'){
+    // Segmented light rails on solid road only. Leave the drop and vent open.
+    for(const slab of r.blocks)if(slab.kind==='road'){
+      for(let x=-13.1;x<14;x+=3.2)if(x>slab.x0+.1 && x<slab.x1-.1){
+        for(let u=Math.max(3.6,slab.a)+.9;u<Math.min(slab.b,r.length-3.6)-.7;u+=2.36){
+          k.box(k.blue,x,.016,u,.033,.024,1.45);
+        }
+      }
+    }
+    for(const s of sides)for(let u=3.36;u<r.length-4;u+=2.15){
+      k.box(k.glow,s*13.82,.15,u,.14,.32,1.91);
+    }
+  }
   const school=(wet||reef) && group(0,0,0);
   const swim=wet?squid(school,k):reef?shark(school,k):null;
   const moves=r.incoming.map(q=>{
     const g=swim?school:group(0,0,0);
-    const animate=swim||relic(g,q,k);
+    const animate=swim||(world==='desert'?burrow(g,q,k):relic(g,q,k));
     const shadow=mesh(g,ring,gold,0,.087,-.53,1,.72,1);
     shadow.rotation.x=-Math.PI/2;
     return {q,g,animate,shadow};
@@ -272,12 +281,17 @@ export function armRoad(r,k){
       const rise=Math.max(.01,smooth(0,q.wind,t-q.start));
       g.visible=shadow.visible=true;
       g.position.set(q.x,0,-q.u);
-      shadow.scale.x=(q.action==='move'?1.33:reef?1.61:3.68)*(1.2-.2*rise);
+      shadow.scale.x=(q.kind==='sandworm'?1.66:q.action==='move'?1.33:reef?1.61:3.68)*(1.2-.2*rise);
       shadow.material=q.called?(q.action==='duck'?blue:red):gold;
       animate(t,q,rise);
       if(dt>0 && !p.dead && p.y>-.1){
         const width=q.action==='move'?1:reef?1.24:3.4;
         const y=wet?.18:reef?1.05:q.action==='move'?1.24:q.action==='duck'?1.64:.32;
+        if(world==='desert'){
+          fx.add.emit(7,{p:[q.x*r.sign,.16,r.origin-q.u-.28],spread:[width*1.25,.12,.74],
+            vel:[0,2.4,-2.6],vs:[1.8,1.25,1.7],life:.56,col:[1.38,.68,.25],size:.138,g:-8.5,stretch:.31,grow:.25});
+          continue;
+        }
         fx.add.emit(wet?4:2,{p:[q.x*r.sign,y,r.origin-q.u-.36],
           spread:[width,.28,.62],vel:[0,wet?2.4:reef?1.4:0,-2],vs:[.63,.87,1],life:.41,
           col:wet?[.52,1.34,1.86]:r.light,size:wet?.095:.07,g:wet?-9:0,stretch:.24,grow:.09});

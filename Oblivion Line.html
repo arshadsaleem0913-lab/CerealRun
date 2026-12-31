@@ -16934,6 +16934,22 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       this.hiss(2450, 240, 0.53, 0.36, 1.15, 1, 0.025);
       this.hiss(370, 85, 0.44, 0.42, 1, 0, 0.046);
     }
+    shoal(v4, p2) {
+      this.hiss(410, 2150, 0.88, 0.38 * v4, 0.92, 2, 0.24, p2);
+      this.tone(360, 92, 0.55, 0.27 * v4, "triangle", 1, 0, 0.12, p2);
+    }
+    swimKick(v4, p2) {
+      this.hiss(1700, 215, 0.47, 0.29 * v4, 1.1, 2, 0.03, p2);
+      this.tone(154, 61, 0.22, 0.14 * v4, "sine", 1, 0, 0.012, p2);
+    }
+    bikeStart(v4, p2) {
+      this.tone(45, 235, 1.2, 0.21 * v4, "sawtooth", 1, 0, 0.09, p2);
+      this.hiss(220, 2100, 0.74, 0.28 * v4, 1.8, 1, 0.07, p2);
+    }
+    motor(v4, p2) {
+      this.tone(94, 112, 0.51, 0.078 * v4, "triangle", 0, 0, 0.077, p2);
+      this.hiss(370, 490, 0.51, 0.095 * v4, 4, 0, 0.097, p2);
+    }
     wakeRush(v4, p2) {
       this.hiss(180, 1450, 0.88, 0.78 * v4, 0.74, 2, 0.22, p2);
       this.tone(96, 43, 0.76, 0.68 * v4, "triangle", 2, 0, 0.13, p2);
@@ -17905,6 +17921,10 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const a2 = add(kind, 49.1, 11.68 * side, side > 0 ? "Left" : "Right", true);
       a2.side = side;
     }
+    if (r2.biome === "sunken") {
+      r2.attacks = r2.attacks.filter((o2) => o2.sky);
+      r2.pool.enabled = false;
+    }
   }
   function updateAttacks(r2, t2, p2, u2, x2) {
     r2.alert = null;
@@ -17990,6 +18010,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const passed = u2 > o2.cu + o2.dz + 0.34;
       if (inTier && age >= 0 && !passed && (o2.warning || o2.active) && !r2.alert) r2.alert = o2;
     }
+    if (r2.trench) return;
     const pool = r2.pool, fin = r2.attacks[1];
     pool.y = floor - 0.23 + 0.53 * smooth(0.36, 1.02, fin.age);
     if (!r2.alert && pool.enabled && p2?.y < -0.85 && fin.age >= 0 && u2 < pool.b) r2.alert = fin;
@@ -18037,8 +18058,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const radius = 1.36 + 0.083 * r2.level;
       add("guard", x2 - radius, x2 + radius, gate, 0);
     }
-    add(leftHigh ? "high" : "low", -7.69, split, end, 0);
-    add(leftHigh ? "low" : "high", split, 1.98, end, 0);
+    if (r2.bikeSpeed) add("low", -7.69, 1.98, end, 0);
+    else {
+      add(leftHigh ? "high" : "low", -7.69, split, end, 0);
+      add(leftHigh ? "low" : "high", split, 1.98, end, 0);
+    }
     for (const side of [-1, 1]) {
       add("high", side > 0 ? 7.99 : -12.58, side > 0 ? 12.58 : -7.99, r2.last - 1.24, r2.high).side = side;
     }
@@ -18084,6 +18108,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       return side + (touch2 ? "Sprint + Crouch to slide" : "Sprint + C to slide");
     }
     if (p2.y < -0.1 || p2.y > 2.2 || p2.parkour) return "";
+    if (r2.bikeSpeed) {
+      if (x2 < 2.2 && u2 > 34.6 && u2 < c3.gate + 0.48) return "Steer between the blocks";
+      if (x2 < 2.2 && u2 > c3.gate + 0.48 && u2 < c3.end + 0.5 && x2 > -8.3) return "Jump the red barrier";
+      return "";
+    }
     if (u2 > 32.1 && u2 < 37.6 && (x2 < 1.85 || x2 > 4.9)) return "Jump or move through the gap";
     if (x2 > 2.2) return "";
     if (u2 > 38.47 && u2 < c3.gate + 0.48) return "Run between the moving pillars";
@@ -18098,22 +18127,22 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
   var attacks = {
     ocean: [["squid", "Giant squid", "move"], ["tentacles", "Tentacles", "jump"]],
     sunken: [["shark", "Reef shark", "move"], ["shark", "Rising shark", "duck"]],
-    desert: [["skull", "Rolling skull", "move"], ["ribs", "Spinning ribs", "jump"]],
+    desert: [["sandworm", "Sandworm", "move"], ["wormBack", "Burrowing worm", "jump"]],
     space: [["shard", "Falling spire", "move"], ["orbit", "Orbiting stone", "duck"]],
     heaven: [["swords", "Spirit blades", "move"], ["swords", "Sword fan", "duck"]],
     loom: [["spool", "Loose spool", "move"], ["thread", "Taut thread", "jump"]],
-    grid: [["sentry", "Rogue sentry", "move"], ["scan", "Scan line", "jump"]]
+    grid: [["block", "Data block", "move"], ["scan", "Low blocks", "jump"]]
   };
   function planRoadAttacks(r2) {
     r2.incoming = attacks[r2.biome].map(([kind, name, action], i2) => ({
       kind,
       name,
       action,
-      trigger: i2 ? 18.85 : 4.72,
+      trigger: i2 ? r2.biome === "grid" ? 21.7 : 18.85 : 4.72,
       side: (i2 ? -1 : 1) * (r2.phase < Math.PI ? 1 : -1),
       speed: 10.6 + r2.level * 0.46,
-      wind: 0.46 - 0.025 * r2.level,
-      travel: i2 ? 0.83 : 0.93,
+      wind: r2.biome === "grid" ? 0.4 : 0.46 - 0.025 * r2.level,
+      travel: r2.biome === "grid" ? i2 ? 0.73 : 0.8 : i2 ? 0.83 : 0.93,
       start: null,
       locked: false,
       called: false,
@@ -18138,19 +18167,20 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         if (!onRoad || !(p2.ground || p2.jumped) || u2 < q2.trigger || u2 > q2.trigger + 1.7) continue;
         q2.start = t2;
         const water2 = r2.biome === "ocean" || r2.biome === "sunken";
+        if (r2.biome === "desert") r2.sound("rumble", x2, u2 + 8);
         r2.sound(water2 ? "wakeRush" : "routeAlarm", clamp(x2 + q2.side * 6, -13, 13), u2 + 8);
       }
       const age = t2 - q2.start;
       if (!q2.locked) {
         q2.aimX = clamp(x2 + clamp(p2.vx * r2.sign * 0.14, -0.8, 0.8), -13, 13);
-        q2.aimU = u2 + (q2.speed + clamp(-p2.vz, 0, 9)) * q2.travel;
+        q2.aimU = u2 + (q2.speed + clamp(-p2.vz, 0, r2.bikeSpeed || 9)) * q2.travel;
         q2.dir = x2 < -6 || x2 > 5.8 && x2 < 9.45 ? 1 : -1;
         if (age >= q2.wind) q2.locked = true;
       }
       const progress = clamp(age / q2.wind);
       q2.u = q2.locked ? q2.aimU - q2.speed * (age - q2.wind) : lerp(q2.trigger + 24.9, q2.aimU, progress);
       q2.x = clamp(q2.aimX + q2.side * 4.8 * (1 - smooth(0, 1, progress)), -13, 13);
-      q2.eta = (q2.u - u2) / (q2.speed + clamp(-p2.vz, 0, 9));
+      q2.eta = (q2.u - u2) / (q2.speed + clamp(-p2.vz, 0, r2.bikeSpeed || 9));
       const signal = lateral ? q2.travel : q2.action === "duck" ? 0.34 : 0.37;
       if (q2.locked && !q2.called && q2.eta <= signal + 1e-3) {
         q2.called = true;
@@ -18171,13 +18201,13 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       if (!q2.active) continue;
       const lateral = q2.action === "move", duck = q2.action === "duck";
       const reach = q2.kind === "shark" ? 2.65 : q2.kind === "squid" ? 2.2 : lateral ? 1.92 : 1.08;
-      const across = lateral ? 1.32 : q2.kind === "shark" ? 1.6 : 3.68;
+      const across = q2.kind === "sandworm" ? 1.63 : lateral ? 1.32 : q2.kind === "shark" ? 1.6 : 3.68;
       const z2 = u2 - q2.u, dx = Math.abs(x2 - q2.x);
       if (z2 < -0.23 || z2 > reach + 0.23 || dx > across + 0.25) continue;
       if (duck && y2 + height <= 1.18 + (q2.kind === "shark" ? Math.max(0, z2 - 1.34) * 0.66 : 0)) continue;
       if (q2.action === "jump" && y2 >= 0.61) continue;
       if (lateral && y2 >= 2.48) continue;
-      return q2.kind === "shark" ? "sharkBite" : q2.kind === "squid" || q2.kind === "tentacles" ? "kraken" : r2.biome === "desert" ? "roadBone" : r2.biome === "space" ? "roadStone" : r2.biome === "heaven" ? "sword" : r2.biome === "loom" ? "roadLoom" : "roadScan";
+      return q2.kind === "shark" ? "sharkBite" : q2.kind === "squid" || q2.kind === "tentacles" ? "kraken" : r2.biome === "desert" ? "sandworm" : r2.biome === "space" ? "roadStone" : r2.biome === "heaven" ? "sword" : r2.biome === "loom" ? "roadLoom" : "roadScan";
     }
     return null;
   }
@@ -18239,6 +18269,236 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       if ((dx / 1.58) ** 2 + (dz / 1.02) ** 2 <= 1) return "flytrap";
     }
     return null;
+  }
+
+  // js/trench.js
+  var LOW = 1;
+  var HIGH = 2;
+  var swimHeight = 0.86;
+  var bed = -4.5;
+  var roof = -0.69;
+  var damp = (v4, to3, response, dt2) => lerp(v4, to3, 1 - Math.exp(-response * dt2));
+  function planTrench(r2) {
+    const roll = rng((r2.phase * 1e7 | 0) ^ 981633);
+    const forms = [
+      r2.level >= 2 && roll() < 0.5 ? [1, 1, 3] : [1, 1, 1],
+      roll() < 0.45 ? [3, 2, 2] : [2, 2, 2],
+      roll.pick([[1, 3, 2], [2, 3, 1], [3, 1, 2], [2, 1, 3]]),
+      roll.pick(r2.level ? [[3, 2, 1], [1, 1, 3], [2, 3, 2], [1, 3, 1]] : [[2, 2, 1], [1, 2, 2], [1, 1, 2]])
+    ];
+    r2.trench = forms.map((lanes, index) => {
+      const fish = [];
+      lanes.forEach((mask, lane) => {
+        for (const depth of [LOW, HIGH]) if (mask & depth) {
+          const x2 = 5.5 + (lane - 1) * 1.94, y2 = depth === LOW ? -3.4 : -1.81;
+          fish.push({ lane, depth, x: x2, y: y2, home: x2, level: y2, offset: roll.range(-0.2, 0.2), phase: roll() * 6.28, u: 0 });
+        }
+      });
+      return {
+        trigger: [5.6, 14.35, 24.9, 33.2][index],
+        speed: roll.range(4.4, 5.1) + 0.32 * r2.level,
+        fish,
+        start: null,
+        active: false,
+        lanes
+      };
+    });
+  }
+  function moveShoals(r2, t2, p2, u2) {
+    for (const wave of r2.trench) {
+      if (wave.start === null) {
+        if (!p2?.swimming || p2.dead || p2.launch || u2 < wave.trigger || u2 > wave.trigger + 4) continue;
+        wave.start = t2;
+        wave.from = Math.min(u2 + 14.5, r2.ramp - 1.8);
+        r2.sound("shoal", wave.fish[0].home, u2 + 6);
+      }
+      const age = t2 - wave.start;
+      wave.u = wave.from - wave.speed * age;
+      wave.active = wave.u > u2 - 2.2 && wave.u > 4;
+      if (!wave.active) continue;
+      for (const f2 of wave.fish) {
+        f2.u = wave.u + f2.offset;
+        f2.x = f2.home + 0.056 * Math.sin(age * 4.5 + f2.phase);
+        f2.y = f2.level + 0.063 * Math.cos(age * 3.8 + f2.phase);
+      }
+    }
+  }
+  function shoalHit(r2, x2, y2, u2, height) {
+    if (y2 >= roof || y2 + height <= bed) return null;
+    for (const wave of r2.trench) {
+      if (!wave.active) continue;
+      for (const f2 of wave.fish) {
+        const z2 = u2 - f2.u, side = Math.abs(x2 - f2.x);
+        if (z2 < -1.03 || z2 > 1.26 || side > 1.04) continue;
+        const dy = Math.max(0, f2.y - y2 - height, y2 - f2.y);
+        const dx = Math.max(0, side - 0.31), dz = Math.max(0, Math.abs(z2 - 0.11) - 0.43);
+        if ((dx / 0.73) ** 2 + (dy / 0.55) ** 2 + (dz / 0.71) ** 2 < 1) return "reefFangs";
+      }
+    }
+    return null;
+  }
+  function enterWater(r2, p2) {
+    if (!r2.trench || p2.swimming || p2.launch || p2.climb || p2.y > -2.32 || p2.y < bed - 0.2) return;
+    const u2 = r2.u(p2.z), x2 = p2.x * r2.sign;
+    if (u2 < 3.6 || u2 >= r2.ramp || x2 < 2.25 || x2 > 8.75) return;
+    p2.leave();
+    p2.swimming = true;
+    p2.slide = p2.slideBuffer = p2.coyote = p2.cx = p2.air = 0;
+    p2.crouched = p2.jumped = false;
+    p2.vy = clamp(p2.vy, -1.45, 1);
+    p2.vz = clamp(p2.vz, -8.4, -4.8);
+    p2.swimBeat = 0;
+    r2.sound("wakeRush", x2, u2);
+  }
+  function swim(r2, p2, dt2, inp2, fast) {
+    const u2 = r2.u(p2.z);
+    const forward = fast ? 8.35 : 6.3 + clamp(inp2.f, -1, 1) * 0.64;
+    const stroke = p2.buffer > 0 || inp2.hold && !p2.swimHeld;
+    p2.buffer = 0;
+    p2.swimHeld = inp2.hold;
+    if (inp2.crouch) {
+      p2.vy = p2.duckHeld ? damp(p2.vy, -5.7, 18, dt2) : -4.8;
+      if (!p2.duckHeld) r2.sound("swimKick", p2.x * r2.sign, u2);
+    } else if (stroke) {
+      p2.vy = 5.05;
+      p2.swimBeat = 0;
+      r2.sound("swimKick", p2.x * r2.sign, u2);
+    } else if (inp2.hold) p2.vy = damp(p2.vy, 3.8, 10, dt2);
+    else p2.vy = Math.max(-1.74, p2.vy - 10 * dt2);
+    p2.duckHeld = !!inp2.crouch;
+    p2.vx = damp(p2.vx, clamp(inp2.r, -1, 1) * 6.5, 15, dt2);
+    p2.vz = damp(p2.vz, -forward, 7, dt2);
+    const x2 = clamp((p2.x + p2.vx * dt2) * r2.sign, 2.88, 8.12);
+    if (x2 === 2.88 || x2 === 8.12) p2.vx = 0;
+    p2.x = x2 * r2.sign;
+    p2.z += p2.vz * dt2;
+    const next2 = r2.u(p2.z);
+    const lower = bed + 4.5 * clamp((next2 - r2.ramp) / 11);
+    const top = roof - swimHeight - 0.12;
+    if (p2.launch) p2.vy = -4.6;
+    p2.y = clamp(p2.y + dt2 * p2.vy, lower, top);
+    if (p2.y === lower || p2.y === top) p2.vy = 0;
+    p2.swimBeat += dt2 * (fast ? 6.6 : 4.9);
+    p2.lean = damp(p2.lean, p2.vx / 6.5, 7, dt2);
+    p2.amt = damp(p2.amt, 0, 12, dt2);
+    p2.best = Math.min(p2.best, p2.z);
+    if (next2 >= r2.ramp && p2.y <= lower + 1e-3) {
+      p2.swimming = false;
+      p2.stand(r2.floor(p2.x, p2.z, lower + 0.03, 0.16), 0);
+      p2.vy = 0;
+    }
+  }
+
+  // js/trenchArt.js
+  function dressTrench(r2, { mesh, group, own, box, ball, tip, ring, gold, blue }) {
+    const flanks = own(M2({ color: 1999767, roughness: 0.25, emissive: 540758, emissiveIntensity: 0.44 }, {
+      vhead: "varying vec3 vSkin;",
+      vert: `vSkin=position;
+      float tail=max(0.,.26-position.z);
+      wP.x+=iM[0].x*.11*tail*tail*sin(uTime*11.+position.z*4.+iM[3].x);`,
+      head: "varying vec3 vSkin;",
+      color: `float stripe=sin(vSkin.z*24.+3.*vSkin.y);
+      diffuseColor.rgb=mix(vec3(.016,.064,.092),vec3(.19,.72,.69),smoothstep(.05,.8,stripe));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.7,.38),smoothstep(.2,.43,-vSkin.y));`
+    }));
+    const fins = own(M2({ color: 12400678, emissive: 16601639, emissiveIntensity: 0.52, roughness: 0.35 }));
+    const black = own(M2({ color: 1248796, roughness: 0.28 }));
+    const ivory = own(M2({ color: 16772287, emissive: 16768919, emissiveIntensity: 0.48 }));
+    const trunk = loft((s2, p2) => p2.set(0, 0.04, 0.62 - 1.58 * s2), (s2) => {
+      const w2 = 0.04 + Math.sin(Math.PI * s2) ** 0.58 * (0.66 - 0.54 * s2);
+      return [w2, 0.97 * w2];
+    }, 24, 20);
+    const tail = [trunk], spines = [], teeth = [], eyes2 = [], sockets = [];
+    for (const d2 of [-1, 1]) {
+      tail.push(at2(ball.clone(), 0, d2 * 0.18, -1.07, -d2 * 0.72, 0, 0, 0.066, 0.34, 0.145));
+      spines.push(at2(ball.clone(), d2 * 0.544, -0.064, -0.04, 0.08, -d2 * 0.65, d2 * 0.3, 0.389, 0.064, 0.156));
+      for (let j2 = 0; j2 < 4; j2++) {
+        const a2 = 0.48 + j2 * 0.31;
+        spines.push(at2(
+          tip.clone(),
+          d2 * (0.26 + 0.178 * Math.sin(a2)),
+          0.04 + 0.44 * Math.cos(a2),
+          0.02,
+          -0.46,
+          0,
+          -d2 * a2,
+          0.075,
+          0.54,
+          0.14
+        ));
+      }
+      eyes2.push(at2(ball.clone(), d2 * 0.307, 0.178, 0.394, 0, 0, 0, 0.103, 0.109, 0.095));
+      sockets.push(at2(ball.clone(), d2 * 0.315, 0.18, 0.469, 0, 0, 0, 0.032, 0.069, 0.04));
+      for (let j2 = -4; j2 <= 4; j2++) {
+        const a2 = j2 * 0.32;
+        teeth.push(at2(
+          tip.clone(),
+          0.29 * Math.sin(a2),
+          -0.087 + d2 * 0.153 * Math.cos(a2),
+          0.593,
+          0,
+          0,
+          d2 > 0 ? Math.PI + d2 * a2 * 0.46 : d2 * a2 * 0.46,
+          0.033,
+          j2 % 2 ? 0.133 : 0.083,
+          0.042
+        ));
+      }
+    }
+    for (let j2 = 0; j2 < 6; j2++) spines.push(at2(
+      tip.clone(),
+      0,
+      0.43 - 0.025 * j2,
+      0.25 - 0.149 * j2,
+      -0.55,
+      0,
+      0,
+      0.037,
+      0.42 - j2 * 0.038,
+      0.105
+    ));
+    sockets.push(at2(ball.clone(), 0, -0.083, 0.535, 0, 0, 0, 0.318, 0.203, 0.065));
+    const layers = [[tail, flanks], [spines, fins], [teeth, ivory], [eyes2, gold], [sockets, black]].map(([parts, mat2]) => [own(merge(parts)), mat2]);
+    for (const wave of r2.trench) for (const f2 of wave.fish) {
+      const g2 = f2.model = group(0, 0, 0);
+      g2.visible = false;
+      for (const [geo, mat2] of layers) mesh(g2, geo, mat2);
+      mesh(g2, ring, fins, 0, -0.084, 0.561, 0.315, 0.206, 0.46);
+    }
+    const caustics = own(M2({ color: 538683, roughness: 0.32, opacity: 0.52, transparent: true, depthWrite: false }, {
+      emit: `vec2 w=vW.xz*.17;
+      float a=texture2D(uNoise,w+.032*uTime).b;
+      float b=texture2D(uNoise,w*1.73-.059*uTime).b;
+      totalEmissiveRadiance+=vec3(.03,.45,.42)*(.084+smoothstep(.68,.97,1.-abs(a-b)*2.));`
+    }));
+    box(caustics, 5.5, -4.481, (r2.ramp + 3.4) / 2, 6.45, 6e-3, r2.ramp - 3.4);
+    for (let u2 = 6; u2 < r2.ramp; u2 += 3.1) for (const s2 of [-1, 1]) {
+      box(blue, 5.5 + 2.83 * s2, -4.46, u2, 0.044, 0.029, 1.94);
+      box(blue, 5.5 + 3.116 * s2, -1.17, u2, 0.026, 0.068, 1.25);
+    }
+    return (t2, dt2, p2) => {
+      for (const wave of r2.trench) for (const f2 of wave.fish) {
+        const g2 = f2.model;
+        g2.visible = wave.active;
+        if (!g2.visible) continue;
+        g2.position.set(f2.x, f2.y, -f2.u);
+        g2.rotation.set(0.05 * Math.cos(t2 * 6 + f2.phase), 0.19 * Math.sin(t2 * 9 + f2.phase), 0.09 * Math.cos(4 * t2 + f2.phase));
+        g2.scale.setScalar(0.25 + 0.75 * smooth(0, 0.21, t2 - wave.start));
+      }
+      if (!dt2 || !p2?.swimming || p2.dead) return;
+      fx.add.emit(2, {
+        p: [p2.x, p2.y + 0.28, p2.z - 4.3],
+        spread: [2.84, 1.34, 3.2],
+        vel: [0, 0.51, 0.12],
+        vs: [0.08, 0.31, 0.09],
+        life: 0.79,
+        col: [0.19, 0.81, 0.86],
+        size: 0.038,
+        g: 0.33,
+        stretch: 0.05,
+        grow: 0.035
+      });
+    };
   }
 
   // js/bloomArt.js
@@ -18440,6 +18700,81 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     };
   }
 
+  // js/sandworm.js
+  function burrow(g2, q2, k2) {
+    const { own, mesh, stone, ball, tip, gem, ring, pale, metal, red } = k2;
+    const shell = stone("rock", 10179634, 0.87, 0.12);
+    const scales = stone("sandstone", 12419926, 1.12, 0.16);
+    const rush = q2.action === "move";
+    const arch = new three_module_min_exports.Group();
+    g2.add(arch);
+    const collar = own(new three_module_min_exports.TorusGeometry(1, 0.166, 10, 38));
+    if (rush) {
+      const throat = own(M2({ color: 2428427, roughness: 0.61, emissive: 5247235, emissiveIntensity: 0.25 }));
+      const enamel = own(M2({ color: 16770220, roughness: 0.45, emissive: 16759646, emissiveIntensity: 0.26 }));
+      const teeth = [], armor = [], hooks = [];
+      for (let row = 0; row < 4; row++) {
+        const radius = 0.98 - row * 0.196, z2 = -row * 0.182, n2 = 41 - row * 7;
+        mesh(arch, collar, row === 0 ? shell : throat, 0, 0, z2, radius);
+        mesh(arch, ring, red, 0, 0, z2 - 0.065, radius - 0.103);
+        for (let i2 = 0; i2 < n2; i2++) {
+          const a2 = (i2 + row * 0.53 + 0.15 * Math.sin(36 * i2)) * Math.PI * 2 / n2;
+          const len = (0.406 - 0.07 * row) * (0.91 + 0.22 * Math.sin(13 * i2 + row));
+          const w2 = 0.041 - 5e-3 * row;
+          teeth.push(at2(tip.clone(), 0, radius - 0.14, z2 + 0.044, 2.6, 0, 0.17 * Math.cos(a2 * 9), w2, len, w2).rotateZ(-a2));
+          if (row === 0 && i2 % 2 === 0) {
+            armor.push(at2(gem.clone(), 0, 1.086, -0.27, 0.04, 0, 0, 0.268, 0.201, 0.66).rotateZ(-a2));
+            hooks.push(at2(tip.clone(), 0, 1.11, 0.083, 1.29, 0, 0, 0.085, 0.49, 0.1).rotateZ(-a2));
+          }
+        }
+      }
+      mesh(arch, own(merge(teeth)), enamel);
+      mesh(arch, own(merge(armor)), scales);
+      mesh(arch, own(merge(hooks)), pale);
+      mesh(arch, ball, throat, 0, 0, -1.18, 1.26, 1.26, 0.62);
+      mesh(arch, ball, throat, 0, 0, -0.58, 0.21, 0.21, 0.14);
+      for (let i2 = 1; i2 <= 6; i2++) {
+        const radius = 1.05 - 0.046 * i2;
+        mesh(arch, collar, i2 % 2 ? shell : scales, 0, -0.018 * i2 * i2, -0.86 - 0.46 * i2, radius);
+        mesh(arch, ball, shell, 0, -0.018 * i2 * i2, -0.86 - 0.46 * i2, radius, radius, 0.56);
+      }
+    }
+    const hump = [];
+    for (let i2 = -9; i2 <= 9; i2++) {
+      if (rush) {
+        const size = 0.66 - 0.044 * Math.abs(i2);
+        hump.push(mesh(g2, ball, scales, i2 * 0.182, 0, -0.77 + 0.28 * Math.cos(i2 * 7), size, size, 1.18));
+      } else {
+        const part = new three_module_min_exports.Group();
+        part.position.set(i2 * 0.38, 0.21, -0.54);
+        const w2 = 0.44 - 0.099 * (i2 / 9) ** 4;
+        mesh(part, ball, shell, 0, 0, 0, 0.38, w2, w2);
+        mesh(part, collar, i2 % 2 ? scales : metal, 0, 0, 0, w2 * 0.93).rotation.y = Math.PI / 2;
+        mesh(part, gem, pale, 0, 0.36, 0.02, 0.19, 0.119, 0.19);
+        g2.add(part);
+        hump.push(part);
+      }
+    }
+    return (t2, o2, rise) => {
+      if (rush) {
+        const breach = smooth(0.34, 1, rise);
+        arch.visible = breach > 0.01;
+        arch.scale.set(1.32, 1.35 * breach, 1);
+        arch.position.set(0, 0.05 + 1.64 * breach, -0.34);
+        arch.rotation.set(-0.44 * (1 - breach) - 0.04, 0.055 * Math.sin(t2 * 6), t2 * 0.49);
+        hump.forEach((part, i2) => {
+          part.scale.y = (0.24 + 0.16 * Math.sin(t2 * 12 + i2)) * (1.3 - 0.81 * breach);
+        });
+      } else {
+        hump.forEach((part, i2) => {
+          part.scale.y = 0.25 + 0.75 * rise;
+          part.position.y = rise * (0.147 + 0.049 * Math.cos(t2 * 11 - i2 * 0.98));
+          part.rotation.x = 0.2 * Math.sin(t2 * 8 - i2);
+        });
+      }
+    };
+  }
+
   // js/roadArt.js
   var V5 = (...a2) => new three_module_min_exports.Vector3(...a2);
   var sides = [-1, 1];
@@ -18621,27 +18956,6 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     const roller = child(g2);
     roller.position.set(0, rush ? 1.24 : high ? 1.64 : 0.317, rush ? -1 : -0.45);
     switch (q2.kind) {
-      case "skull":
-        prop(roller, "skull", pale, 2.25, 2.29, 2.03);
-        for (const s2 of sides) {
-          mesh(roller, ball, red, s2 * 0.42, 0.14, 0.76, 0.25, 0.22, 0.2);
-          mesh(roller, tip, metal, s2 * 1.06, 0.2, 0.08, 0.18, 0.65, 0.17).rotation.z = -s2 * 1.1;
-        }
-        mesh(roller, ring, glow, 0, 0, 0, 1.19).rotation.y = Math.PI / 2;
-        break;
-      case "ribs": {
-        const ribs = [];
-        for (let i2 = -5; i2 <= 5; i2++) ribs.push(loft(
-          (t2, p2) => p2.set(0.64 * i2 + 0.22 * t2, 0.48 * t2 - 0.24, -0.52 * Math.sin(Math.PI * t2)),
-          (t2) => 0.107 - 0.033 * t2,
-          12,
-          7
-        ));
-        mesh(roller, own(merge(ribs)), pale);
-        mesh(roller, drum, metal, 0, 0, 0, 0.154, 7.18, 0.15).rotation.z = Math.PI / 2;
-        for (let i2 = -5; i2 <= 5; i2++) mesh(roller, ball, red, 0.63 * i2, 0, 0, 0.15, 0.18, 0.18);
-        break;
-      }
       case "shard":
         prop(roller, "spireA", pale, 1.64, 2.17, 1.5);
         for (const s2 of sides) mesh(roller, ring, glow, 0, 0, 0, 1.16).rotation.set(0.38, s2 * 0.52, 0);
@@ -18680,12 +18994,21 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         }
         for (let j2 = -1; j2 <= 1; j2++) mesh(roller, drum, j2 ? glow : red, 0, 0.132 * j2, 0, 0.053, 6.5, 0.053).rotation.z = Math.PI / 2 + 0.034 * j2;
         break;
-      case "sentry":
-        prop(roller, "sentry", pale, 2.34, 1.98, 1.55);
-        mesh(roller, ball, red, 0, 0, 0.67, 0.389, 0.39, 0.33);
-        for (const s2 of sides) mesh(roller, cube, glow, 1.14 * s2, 0, 0.1, 0.1, 1.5, 0.3);
+      case "block":
+        for (let i2 = -1; i2 <= 1; i2++) {
+          mesh(roller, cube, dark, i2 * 0.82, 0, 0, 0.79, 2.38, 1.65);
+          mesh(roller, cube, glow, i2 * 0.82, 0, 0.826, 0.041, 2.32, 0.024);
+          for (const s2 of sides) {
+            mesh(roller, cube, red, i2 * 0.82, s2 * 1.14, 0.83, 0.79, 0.083, 0.055);
+            mesh(roller, cube, red, i2 * 0.82, s2 * 0.33, 0.865, 0.84, 0.091, 0.05).rotation.z = 0.65 * s2;
+          }
+        }
         break;
       case "scan":
+        for (let i2 = -4; i2 <= 4; i2++) {
+          mesh(roller, cube, dark, i2 * 0.72, 0, 0, 0.69, 0.53, 0.86);
+          mesh(roller, cube, red, i2 * 0.72, 0.24, 0, 0.694, 0.079, 0.9);
+        }
         for (const s2 of sides) {
           mesh(roller, cube, dark, s2 * 3.49, 0, 0, 0.41, 0.59, 0.81);
           mesh(roller, cube, glow, s2 * 3.49, 0, 0.38, 0.24, 0.47, 0.13);
@@ -18704,7 +19027,10 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       }
       if (o2.kind === "orbit") roller.rotation.x = t2 * 3;
       if (o2.kind === "swords") roller.rotation.z = rush ? t2 * 4 : Math.sin(t2 * 4) * 0.04;
-      if (o2.kind === "sentry") roller.rotation.z = 0.14 * Math.sin(7 * t2);
+      if (o2.kind === "block") {
+        roller.scale.y = 0.96 + 0.04 * Math.sin(t2 * 16);
+        roller.scale.x *= -(q2.dir || 1);
+      }
       if (o2.kind === "scan") roller.scale.y = 0.76 + 0.24 * Math.sin(t2 * 27);
     };
   }
@@ -18712,11 +19038,23 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     const { group, mesh, ring, red, gold, blue, world } = k2;
     const wet = world === "ocean", reef = world === "sunken";
     if (wet) flood(r2, k2);
+    if (world === "grid") {
+      for (const slab of r2.blocks) if (slab.kind === "road") {
+        for (let x2 = -13.1; x2 < 14; x2 += 3.2) if (x2 > slab.x0 + 0.1 && x2 < slab.x1 - 0.1) {
+          for (let u2 = Math.max(3.6, slab.a) + 0.9; u2 < Math.min(slab.b, r2.length - 3.6) - 0.7; u2 += 2.36) {
+            k2.box(k2.blue, x2, 0.016, u2, 0.033, 0.024, 1.45);
+          }
+        }
+      }
+      for (const s2 of sides) for (let u2 = 3.36; u2 < r2.length - 4; u2 += 2.15) {
+        k2.box(k2.glow, s2 * 13.82, 0.15, u2, 0.14, 0.32, 1.91);
+      }
+    }
     const school = (wet || reef) && group(0, 0, 0);
-    const swim = wet ? squid(school, k2) : reef ? shark(school, k2) : null;
+    const swim2 = wet ? squid(school, k2) : reef ? shark(school, k2) : null;
     const moves = r2.incoming.map((q2) => {
-      const g2 = swim ? school : group(0, 0, 0);
-      const animate = swim || relic(g2, q2, k2);
+      const g2 = swim2 ? school : group(0, 0, 0);
+      const animate = swim2 || (world === "desert" ? burrow(g2, q2, k2) : relic(g2, q2, k2));
       const shadow = mesh(g2, ring, gold, 0, 0.087, -0.53, 1, 0.72, 1);
       shadow.rotation.x = -Math.PI / 2;
       return { q: q2, g: g2, animate, shadow };
@@ -18729,12 +19067,27 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         const rise = Math.max(0.01, smooth(0, q2.wind, t2 - q2.start));
         g2.visible = shadow.visible = true;
         g2.position.set(q2.x, 0, -q2.u);
-        shadow.scale.x = (q2.action === "move" ? 1.33 : reef ? 1.61 : 3.68) * (1.2 - 0.2 * rise);
+        shadow.scale.x = (q2.kind === "sandworm" ? 1.66 : q2.action === "move" ? 1.33 : reef ? 1.61 : 3.68) * (1.2 - 0.2 * rise);
         shadow.material = q2.called ? q2.action === "duck" ? blue : red : gold;
         animate(t2, q2, rise);
         if (dt2 > 0 && !p2.dead && p2.y > -0.1) {
           const width = q2.action === "move" ? 1 : reef ? 1.24 : 3.4;
           const y2 = wet ? 0.18 : reef ? 1.05 : q2.action === "move" ? 1.24 : q2.action === "duck" ? 1.64 : 0.32;
+          if (world === "desert") {
+            fx.add.emit(7, {
+              p: [q2.x * r2.sign, 0.16, r2.origin - q2.u - 0.28],
+              spread: [width * 1.25, 0.12, 0.74],
+              vel: [0, 2.4, -2.6],
+              vs: [1.8, 1.25, 1.7],
+              life: 0.56,
+              col: [1.38, 0.68, 0.25],
+              size: 0.138,
+              g: -8.5,
+              stretch: 0.31,
+              grow: 0.25
+            });
+            continue;
+          }
           fx.add.emit(wet ? 4 : 2, {
             p: [q2.x * r2.sign, y2, r2.origin - q2.u - 0.36],
             spread: [width, 0.28, 0.62],
@@ -19181,7 +19534,8 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         } else if (world === "ocean") model("rope", pale, x2, -4.46, i2 + 0.45, 0.72);
       }
     }
-    for (let i2 = 0; i2 < r2.ramp; i2 += 2.1) {
+    const swimArt = r2.trench && dressTrench(r2, { mesh, group, own, box, ball, tip, ring, gold, blue });
+    if (!r2.trench) for (let i2 = 0; i2 < r2.ramp; i2 += 2.1) {
       box(blue, i2 > 28 && r2.pool.enabled && r2.pool.side < 0 ? 8.09 : 2.89, -4.485, i2, 0.054, 0.03, 1.41);
       if (i2 > 25 && !r2.pool.enabled) box(blue, 3.89, -4.484, i2, 0.046, 0.032, 1.36);
     }
@@ -19354,6 +19708,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const near = p2 && r2.u(p2.z) > -30 && r2.u(p2.z) < r2.length + 4;
       if (world === "grid") signal.emissiveIntensity = 1.95 + 0.85 * Math.sin(t2 * 14) + 0.5 * Math.sin(t2 * 31.3);
       pool.position.y = r2.pool.y - 0.125;
+      swimArt?.(t2, dt2, p2);
       animateAttacks(t2, p2, dt2);
       animateBlooms?.(t2, p2);
       for (const b2 of r2.surfaces) if (b2.mesh) {
@@ -19505,17 +19860,21 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       this.box(2.25, 8.75, this.ramp, this.finish, 0, 0.5, "incline");
       for (const x2 of [2, 9]) this.box(x2 - 0.25, x2 + 0.25, -0.5, this.finish, 0, 5, "wall", false);
       this.box(2.25, 8.75, -0.62, -0.4, 0, 5, "wall", false);
-      this.box(2.25, 8.75, 12.5, 14.1, -0.63, -bottom - clearance - 0.63, "lintel", false);
+      if (this.biome !== "sunken") this.box(2.25, 8.75, 12.5, 14.1, -0.63, -bottom - clearance - 0.63, "lintel", false);
       const pad = (x2, u2, y2) => this.pads.push({ x: x2, u: u2, y: y2, until: -100 });
       for (const side of [-1, 1]) pad(10 * side, 1.35, 0);
       planSky(this, random);
       planAttacks(this, random);
       if (this.secret) pad(7.05, 26, bottom);
-      this.traps.push({ kind: this.theme[3], x: 4.22, u: 19.6, y: bottom });
+      if (this.biome === "sunken") planTrench(this);
+      else this.traps.push({ kind: this.theme[3], x: 4.22, u: 19.6, y: bottom });
       if (this.biome === "jungle") plantBlooms(this);
       else planRoadAttacks(this);
-      this.box(-13.5, 1.5, 37.6, 38.35, 0.75, 0.75, "hurdle");
-      this.box(5.25, 13.5, 37.6, 38.35, 0.75, 0.75, "hurdle");
+      if (this.biome === "grid") this.bikeSpeed = 12.5 + 0.24 * this.level;
+      else {
+        this.box(-13.5, 1.5, 37.6, 38.35, 0.75, 0.75, "hurdle");
+        this.box(5.25, 13.5, 37.6, 38.35, 0.75, 0.75, "hurdle");
+      }
       planCrossingTraps(this, random);
     }
     build(S3) {
@@ -19572,6 +19931,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       }
       moveSky(this, t2, p2, u2);
       updateAttacks(this, t2, p2, u2, x2);
+      if (this.trench) moveShoals(this, t2, p2, u2);
       moveCrossingTraps(this, t2, p2, u2, x2);
       if (this.blooms) moveBlooms(this, t2, dt2, p2, u2, x2);
       else updateRoadAttacks(this, t2, dt2, p2, u2, x2);
@@ -19604,8 +19964,8 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       let low2 = Infinity;
       for (const b2 of this.blocks) {
         if (b2.gone || !overlap(x2, u2, b2, 0.23)) continue;
-        const roof = this.top(b2, u2) - b2.h;
-        if (roof >= feet - 0.01) low2 = Math.min(low2, roof);
+        const roof2 = this.top(b2, u2) - b2.h;
+        if (roof2 >= feet - 0.01) low2 = Math.min(low2, roof2);
       }
       return low2;
     }
@@ -19640,7 +20000,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         return "routeTrap";
       }
       const hit = this.blooms ? bloomHit(this, x2, y2, u2, height) : roadAttackHit(this, x2, y2, u2, height);
-      return hit || crossingHit(this, x2, y2, u2, height) || encounterHit(this, x2, y2, u2, height);
+      return hit || this.trench && shoalHit(this, x2, y2, u2, height) || crossingHit(this, x2, y2, u2, height) || encounterHit(this, x2, y2, u2, height);
     }
     begin(p2, t2, dt2) {
       if (!this.has(p2.z)) {
@@ -19648,8 +20008,9 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         return;
       }
       const u2 = this.u(p2.z), x2 = p2.x * this.sign;
-      if (!p2.launch && p2.ground && !p2.dead) {
-        const pad2 = this.pads.find((o2) => Math.abs(x2 - o2.x) < 1.21 && Math.abs(u2 - o2.u) < 1.6 && Math.abs(o2.y - p2.y) < 0.18 && t2 > o2.until);
+      const vent = p2.swimming && p2.y <= bottom + 0.88;
+      if (!p2.launch && (p2.ground || vent) && !p2.dead) {
+        const pad2 = this.pads.find((o2) => Math.abs(x2 - o2.x) < 1.21 && Math.abs(u2 - o2.u) < 1.6 && Math.abs(o2.y - p2.y) < (vent ? 0.91 : 0.18) && t2 > o2.until);
         if (pad2) {
           pad2.until = t2 + 1.8;
           pad2.trigger = t2;
@@ -19662,12 +20023,13 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       f2.elapsed = t2 - f2.start;
       const pad = f2.pad;
       if (!f2.fired) {
-        if (!p2.ground || Math.abs(x2 - pad.x) > 1.55 || Math.abs(u2 - pad.u) > 2.45) {
+        if (!p2.ground && !p2.swimming || Math.abs(x2 - pad.x) > 1.55 || Math.abs(u2 - pad.u) > 2.45) {
           p2.launch = null;
           pad.trigger = void 0;
           return;
         }
         if (f2.elapsed < WIND) return;
+        p2.swimming = false;
         f2.fired = true;
         f2.age = 0;
         f2.speed = clamp(-p2.vz + 2.2, 10.6, 11.2);
@@ -19716,7 +20078,14 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         return "Broken trunk   ·   Sprint and jump";
       if (p2.dead || u2 < -this.lead - 4 || u2 > this.length) return "";
       if (p2.launch?.fired) return p2.launch.pad.y < 0 ? "" : this.theme[0] + "   ·   Sprint and jump at the gold marks";
+      if (this.trench && (p2.swimming || u2 >= 0 && u2 < 9 && p2.y < -0.65)) {
+        if (u2 < 15) return touch2 ? "Swim up or dive · Steer with the stick" : "Space to rise · C to dive · A/D to steer";
+        if (this.secret && u2 > 16.4 && u2 < 25.4) return "Dive to the gold vent for a lift";
+        if (u2 > this.ramp - 5) return "Follow the blue ramp";
+        return "";
+      }
       if (this.secret && p2.y < -1 && u2 > 20.5 && u2 < 25 && x2 > 5.5) return this.theme[2] + "   ·   Follow the light";
+      if (p2.riding && u2 < 14) return touch2 ? "Bike · Steer with the stick · Tap Jump" : "Bike · A/D to steer · Space to jump";
       const road = crossingHint(this, p2, u2, x2, touch2);
       if (road) return road;
       if (this.alert) return warning(this);
@@ -24739,12 +25108,99 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     }
   };
 
+  // js/bike.js
+  function setRide(p2, r2, dt2) {
+    const u2 = r2.u(p2.z);
+    if (p2.riding && (!r2.bikeSpeed || u2 >= r2.length - 3.6 || u2 < 2 || p2.y < -0.16 || p2.launch)) {
+      p2.riding = false;
+      p2.vz = Math.max(-9, p2.vz);
+      return;
+    }
+    if (!p2.riding && r2.bikeSpeed && u2 >= 3.65 && u2 < 6.6 && !p2.launch && !p2.parkour && p2.y >= -0.03 && (p2.ground || p2.jumped)) {
+      p2.riding = true;
+      p2.slide = p2.slideBuffer = p2.motor = 0;
+      p2.crouched = false;
+      r2.sound("bikeStart", p2.x * r2.sign, u2);
+    }
+    if (p2.riding) {
+      p2.motor -= dt2;
+      if (p2.motor <= 0) {
+        p2.motor = 0.29;
+        r2.sound("motor", p2.x * r2.sign, u2);
+      }
+    }
+  }
+  function cockpit(hands) {
+    const g2 = new three_module_min_exports.Group();
+    const shell = M2({ color: 1123384, metalness: 0.68, roughness: 0.24, emissive: 594470 });
+    const black = M2({ color: 526614, roughness: 0.4, metalness: 0.32 });
+    const light = (color) => M2({ color: 0, emissive: color, emissiveIntensity: 2.65 });
+    const ice = light(3537151), pink = light(16720251);
+    const pieces = /* @__PURE__ */ new Map();
+    function add(mat2, geo) {
+      if (!pieces.has(mat2)) pieces.set(mat2, []);
+      pieces.get(mat2).push(geo);
+    }
+    const bar = (mat2, x2, y2, z2, w2, h2, d2, rx = 0, ry = 0, rz = 0) => add(mat2, at2(new three_module_min_exports.BoxGeometry(w2, h2, d2), x2, y2, z2, rx, ry, rz));
+    for (const s2 of [-1, 1]) {
+      bar(shell, 0.112 * s2, -0.34, -0.615, 0.096, 0.22, 0.69, 0.19, s2 * 0.25, -s2 * 0.27);
+      bar(ice, 0.109 * s2, -0.225, -0.615, 9e-3, 9e-3, 0.59, 0.19, s2 * 0.25);
+      bar(pink, 0.178 * s2, -0.274, -0.601, 5e-3, 8e-3, 0.47, 0.19, s2 * 0.25);
+      bar(shell, 0.157 * s2, -0.212, -0.454, 0.257, 0.042, 0.056, 0, -s2 * 0.49, s2 * 0.22);
+      bar(ice, 0.153 * s2, -0.187, -0.454, 0.215, 4e-3, 0.034, 0, -s2 * 0.49, s2 * 0.22);
+      add(black, at2(new three_module_min_exports.CylinderGeometry(0.024, 0.024, 0.181, 14), s2 * 0.274, -0.184, -0.401, 0, 0, Math.PI / 2));
+      for (const x2 of [0.204, 0.351]) {
+        add(ice, at2(new three_module_min_exports.CylinderGeometry(0.026, 0.026, 9e-3, 14), s2 * x2, -0.184, -0.401, 0, 0, Math.PI / 2));
+      }
+      bar(shell, s2 * 0.359, -0.165, -0.451, 0.041, 0.058, 0.148, 0.33, -s2 * 0.09);
+      bar(pink, s2 * 0.356, -0.132, -0.463, 0.022, 6e-3, 0.105, 0.33, -s2 * 0.09);
+    }
+    add(black, at2(new three_module_min_exports.CylinderGeometry(0.094, 0.12, 0.28, 24), 0, -0.252, -0.57, 1.12, 0, 0));
+    add(shell, at2(new three_module_min_exports.TorusGeometry(0.088, 0.011, 8, 40), 0, -0.19, -0.445, -0.45));
+    add(ice, at2(new three_module_min_exports.TorusGeometry(0.075, 25e-4, 5, 44, 4.2), 0, -0.189, -0.439, -0.45, 0, -0.53));
+    for (let i2 = 0; i2 < 19; i2++) {
+      const a2 = -0.49 + 4.11 * i2 / 18;
+      bar(
+        i2 < 4 ? pink : ice,
+        Math.cos(a2) * 0.063,
+        -0.19 + Math.sin(a2) * 0.056,
+        -0.435 - 0.028 * Math.sin(a2),
+        i2 % 3 ? 6e-3 : 0.013,
+        23e-4,
+        2e-3,
+        -0.45,
+        0,
+        a2
+      );
+    }
+    for (const [mat2, list] of pieces) g2.add(new three_module_min_exports.Mesh(merge(list), mat2));
+    const needle = new three_module_min_exports.Mesh(new three_module_min_exports.BoxGeometry(0.055, 35e-4, 4e-3).translate(0.026, 0, 0), pink);
+    needle.position.set(0, -0.19, -0.431);
+    needle.rotation.x = -0.45;
+    g2.add(needle);
+    g2.traverse((o2) => {
+      o2.layers.set(1);
+      o2.frustumCulled = false;
+    });
+    hands.add(g2);
+    return { g: g2, needle };
+  }
+  function drawBike(p2, t2) {
+    if (!p2.bike && !p2.riding) return;
+    const { g: g2, needle } = p2.bike ??= cockpit(p2.hands);
+    g2.visible = p2.bikeView > 0.012 && !p2.dead;
+    if (!g2.visible) return;
+    g2.position.y = -0.024 - 0.65 * (1 - p2.bikeView) + 12e-4 * Math.sin(56 * t2) * p2.motion;
+    g2.rotation.z = p2.lean * 0.057;
+    needle.rotation.z = 3.63 - 3.66 * clamp(-p2.vz / 13.3) + 0.026 * Math.sin(t2 * 27);
+  }
+
   // js/player.js
   var DUST = { jungle: [0.45, 0.38, 0.26], desert: [1.1, 0.56, 0.32], ocean: [1.1, 1.3, 1.3], space: [0.3, 0.3, 0.5] };
   var RUN = 5.7;
   var SPRINT = 9;
   var puff = (sec) => DUST[sec.biome] || sec.def.dust;
-  var damp = (a2, b2, k2, dt2) => a2 + (b2 - a2) * (1 - Math.exp(-k2 * dt2));
+  var damp2 = (a2, b2, k2, dt2) => a2 + (b2 - a2) * (1 - Math.exp(-k2 * dt2));
   var Player = class {
     constructor(camera, sound) {
       this.cam = camera;
@@ -24753,12 +25209,12 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       this.arms();
     }
     reset(sec) {
-      Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, slide: 0, slideView: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, support: null, parkour: false, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 });
+      Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, slide: 0, slideView: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, support: null, parkour: false, riding: false, bikeView: 0, motor: 0, swimming: false, swimView: 0, swimHeld: false, swimBeat: 0, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 });
       this.y = sec.floor(0, sec.z0, 9)?.y ?? 0;
       this.hands.visible = true;
     }
     get height() {
-      return this.slide > 0 ? 0.8 : this.crouched ? 1.04 : 1.84;
+      return this.riding ? 1.58 : this.swimming ? swimHeight : this.slide > 0 ? 0.8 : this.crouched ? 1.04 : 1.84;
     }
     posture(dt2, inp2, route, forward) {
       const duck = !!inp2.crouch;
@@ -24833,13 +25289,16 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       }
       const dx = c3 * r2 - s2 * f2, dz = -s2 * r2 - c3 * f2, mv = Math.min(1, m2);
       const route = sec.route;
-      this.posture(dt2, inp2, route, f2);
+      if (route.trench) enterWater(route, this);
+      if (route.biome === "grid" || this.riding) setRide(this, route, dt2);
+      const bike = this.riding;
+      if (!this.swimming && !bike) this.posture(dt2, inp2, route, f2);
       route.begin(this, t2, dt2);
       if (this.parkour && (!route.has(this.z) || this.y < route.high - 1.18 || route.u(this.z) > route.last + 0.24 || route.u(this.z) < 10.4)) this.parkour = false;
       const upper = this.parkour;
       const inSpan = upper && !this.ground && route.u(this.z) > 22 && route.u(this.z) < 40;
-      const gravity = upper ? inSpan && low2 ? 24 : 26 : g2;
-      const run = inp2.sprint && f2 > 0.35 && (upper || !this.winded) && !this.climb;
+      const gravity = bike ? 22 : upper ? inSpan && low2 ? 24 : 26 : g2;
+      const run = !bike && inp2.sprint && f2 > 0.35 && (upper || !this.winded) && !this.climb;
       if (!upper) {
         if (run) {
           this.st -= 18 * dt2;
@@ -24858,7 +25317,12 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
         if (this.winded && this.st > 30) this.winded = false;
         this.st = Math.min(100, this.st);
       }
-      this.run = damp(this.run, run ? 1 : 0, 7, dt2);
+      this.run = damp2(this.run, bike ? 1.16 : run ? 1 : 0, 7, dt2);
+      if (this.swimming) {
+        swim(route, this, dt2, inp2, run);
+        this.hurt(t2, sec, laserZ);
+        return;
+      }
       if (this.climb) return this.hoist(dt2, sec, laserZ);
       if (this.ground && this.on) {
         this.x += this.on.dx || 0;
@@ -24871,8 +25335,8 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f2 < -0.1 ? 0.72 : 1)) * mv * (this.wet > 0 ? 0.62 : 1) * (this.crouched ? 0.68 : 1), k2 = sliding ? 3.6 : upper ? this.ground ? 16 : 8.6 : this.ground ? mv > 0.05 ? 11 : 13 : 3.4;
       const current = inSpan && sec.biome === "sunken" ? 0.72 * Math.sin(2.3 * t2 + route.phase) : 0;
       const pace = sliding ? Math.hypot(this.vx, this.vz) * 0.94 : sp;
-      this.vx = damp(this.vx, dx * pace + current, k2, dt2);
-      this.vz = damp(this.vz, dz * pace, k2, dt2);
+      this.vx = damp2(this.vx, bike ? inp2.r * 9 : dx * pace + current, bike ? this.ground ? 14 : 9 : k2, dt2);
+      this.vz = damp2(this.vz, bike ? -route.bikeSpeed : dz * pace, bike ? 8 : k2, dt2);
       if (!this.ground) this.cx *= Math.exp(-dt2 * (upper ? 4 : 0.9));
       route.thrust(this, dt2, dx, -dz);
       const ox = this.x, oz = this.z;
@@ -24893,7 +25357,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
         this.buffer = this.coyote = 0;
         if (this.on) this.on.dv += 2.2;
         this.leave();
-        this.vy = upper ? spring2 ? 10.45 : 7.85 : vj * (this.winded ? 0.9 : 1);
+        this.vy = bike ? 7.35 : upper ? spring2 ? 10.45 : 7.85 : vj * (this.winded ? 0.9 : 1);
         this.jumped = !spring2;
         this.air = 0;
         if (!upper) {
@@ -24921,7 +25385,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       } else {
         this.air += dt2;
         const py = this.y;
-        if (!this.launch?.fired) this.vy -= gravity * dt2 * (this.jumped && this.vy > 0 && !inp2.hold ? 1.75 : 1);
+        if (!this.launch?.fired) this.vy -= gravity * dt2 * (!bike && this.jumped && this.vy > 0 && !inp2.hold ? 1.75 : 1);
         this.y += this.vy * dt2;
         if (this.vy > 0) {
           const cap = route.ceiling(this.x, this.z, py) - this.height;
@@ -24976,8 +25440,8 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       if (!this.ground) this.slide = 0;
       this.hurt(t2, sec, laserZ);
       const v4 = Math.hypot(this.vx, this.vz);
-      this.amt = damp(this.amt, this.ground ? clamp(v4 / RUN, 0, 1.25) : 0, 9, dt2);
-      if (this.ground && !this.slide && v4 > 0.6) {
+      this.amt = damp2(this.amt, !bike && this.ground ? clamp(v4 / RUN, 0, 1.25) : 0, 9, dt2);
+      if (!bike && this.ground && !this.slide && v4 > 0.6) {
         this.ph += v4 * dt2 / lerp(1.62, 2.35, clamp((v4 - RUN) / (SPRINT - RUN))) * Math.PI;
         const n2 = Math.floor(this.ph / Math.PI);
         if (n2 !== this.lastStep) {
@@ -24987,7 +25451,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
           if (this.wet > 0) splash(this.x, sec.med + 0.02, this.z, 0.2);
         }
       }
-      this.lean = damp(this.lean, clamp((this.vx * c3 - this.vz * s2) / RUN, -1, 1), 7, dt2);
+      this.lean = damp2(this.lean, clamp((this.vx * c3 - this.vz * s2) / RUN, -1, 1), 7, dt2);
       this.best = Math.min(this.best, this.z);
     }
     kind(sec) {
@@ -25040,14 +25504,18 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       this.dipV += (-this.dip * 210 - this.dipV * 17) * dt2;
       this.dip = clamp(this.dip + this.dipV * dt2, -0.9, 0.6);
       this.eo *= Math.exp(-dt2 * 13);
-      this.back = damp(this.back, look2.behind ? 1 : 0, 15, dt2);
+      this.back = damp2(this.back, look2.behind ? 1 : 0, 15, dt2);
       const a2 = this.amt * mo2 * (1 + 0.35 * this.run), p2 = this.ph;
-      this.slideView = damp(this.slideView, this.slide > 0 ? 1 : 0, 13, dt2);
-      this.crouchView = damp(this.crouchView, this.slide > 0 ? 1.08 : this.crouched ? 0.8 : 0, 19, dt2);
-      this.skyView = damp(this.skyView, this.parkour ? 0.19 : 0, 6, dt2);
+      this.slideView = damp2(this.slideView, this.slide > 0 ? 1 : 0, 13, dt2);
+      this.bikeView = damp2(this.bikeView, this.riding ? 1 : 0, 13, dt2);
+      this.swimView = damp2(this.swimView, this.swimming ? 1 : 0, 10, dt2);
+      this.crouchView = damp2(this.crouchView, this.riding ? 0.32 : this.swimming ? 1.21 : this.slide > 0 ? 1.08 : this.crouched ? 0.8 : 0, 19, dt2);
+      this.skyView = damp2(this.skyView, this.parkour ? 0.19 : 0, 6, dt2);
       let rx = look2.pitch - this.skyView * mo2 + this.dip * 0.07 * mo2, ry = look2.yaw + this.back * Math.PI * 0.97, rz = (this.slideView * 0.038 - this.lean * 0.016) * mo2 + Math.cos(p2) * 55e-4 * a2;
       const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p2) * 0.026 * a2, by = -Math.abs(Math.sin(p2)) * 0.052 * a2 + 0.026 * a2;
       let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * 0.115 * mo2 + 8e-3 * Math.sin(t2 * 1.7) + (this.winded && !this.parkour ? 0.016 * Math.sin(t2 * 9) : 0), ez = this.z - sy * bx;
+      rz -= this.lean * 0.083 * this.bikeView * mo2;
+      if (this.swimming) rz -= this.lean * 0.052 * mo2;
       if (this.on && this.on.o && !this.on.tile) rz += this.on.o.rotation.z * 0.45 * mo2;
       if (!this.ground && !this.climb) {
         rx += clamp(this.vy * 52e-4, -0.1, 0.035) * mo2;
@@ -25064,7 +25532,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
         rz += s2 * 0.011 * Math.sin(t2 * 41 + 2);
         ey += s2 * 0.012 * Math.sin(t2 * 61);
       }
-      if (this.fell) this.roll = damp(this.roll, 0.22, 1.4, dt2);
+      if (this.fell) this.roll = damp2(this.roll, 0.22, 1.4, dt2);
       rz += this.roll * (this.dead ? 0 : 1);
       if (this.dead) {
         const q2 = this.deadT, e2 = 1 - Math.exp(-q2 * 3);
@@ -25101,9 +25569,10 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       H3.position.y = -0.055 * this.slideView + clamp(-rx * 0.1, -0.07, 0.07) - this.dip * 0.022 - this.back * 0.3;
       H3.rotation.x = clamp(-rx * 0.24, -0.2, 0.2);
       const inAir = !this.ground && !this.climb && !this.dead ? 1 : 0;
-      this.fl = damp(this.fl || 0, this.fell || /void|fell/.test(this.dead || "") ? 1 : 0, 7, dt2);
-      this.airA = damp(this.airA || 0, inAir, 9, dt2);
-      this.reach = damp(this.reach, this.climb ? 1 : 0, 20, dt2);
+      this.fl = damp2(this.fl || 0, this.fell || /void|fell/.test(this.dead || "") ? 1 : 0, 7, dt2);
+      this.airA = damp2(this.airA || 0, inAir, 9, dt2);
+      this.reach = damp2(this.reach, this.climb ? 1 : 0, 20, dt2);
+      drawBike(this, t2);
       const a2 = this.amt, rn2 = this.run, ai3 = this.airA, re2 = this.reach, fl2 = this.fl, ck = this.climb ? this.climb.t / this.climb.T : 1;
       for (const [o2, d2] of [[this.armL, -1], [this.armR, 1]]) {
         const q2 = Math.sin(this.ph + (d2 > 0 ? Math.PI : 0)) * a2, br3 = Math.sin(t2 * 1.6 + d2 * 0.6) * 4e-3;
@@ -25115,10 +25584,28 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
         px = lerp(px, lerp(0.62, 0.3, ck), re2);
         py = lerp(py, 0.12, re2);
         pr3 = lerp(pr3, 0.1, re2);
+        if (this.swimView > 1e-3) {
+          const s2 = this.swimView, beat = this.swimBeat, reach = 0.5 + 0.5 * Math.cos(beat);
+          x2 = lerp(x2, 0.21 + 0.108 * (1 - reach), s2);
+          y2 = lerp(y2, -0.25 + 0.067 * reach - 0.04 * Math.sin(beat), s2);
+          z2 = lerp(z2, -0.31 - 0.3 * reach, s2);
+          px = lerp(px, 0.15 + 0.48 * (1 - reach), s2);
+          py = lerp(py, 0.32 - 0.48 * reach, s2);
+          pr3 = lerp(pr3, 0.97 + 0.41 * Math.sin(beat), s2);
+        }
+        if (this.bikeView > 1e-3) {
+          const b2 = this.bikeView;
+          x2 = lerp(x2, 0.248, b2);
+          y2 = lerp(y2, -0.252 + d2 * this.lean * 0.015, b2);
+          z2 = lerp(z2, -0.355, b2);
+          px = lerp(px, 0.4, b2);
+          py = lerp(py, -0.08, b2);
+          pr3 = lerp(pr3, 1.34, b2);
+        }
         o2.position.set(d2 * x2, y2, z2);
         o2.rotation.set(px, d2 * py, -d2 * pr3, "YXZ");
       }
-      this.gem.material.emissiveIntensity = damp(this.gem.material.emissiveIntensity, 0.6 + 26 * Math.pow(this.danger || 0, 1.5) * (0.75 + 0.25 * Math.sin(t2 * (6 + 14 * (this.danger || 0)))), 8, dt2);
+      this.gem.material.emissiveIntensity = damp2(this.gem.material.emissiveIntensity, 0.6 + 26 * Math.pow(this.danger || 0, 1.5) * (0.75 + 0.25 * Math.sin(t2 * (6 + 14 * (this.danger || 0)))), 8, dt2);
     }
     arms() {
       const k2 = { keep: 1, vao: 1 }, LIT = "totalEmissiveRadiance+=diffuseColor.rgb*(uFogSun*.30+uFogColor*.9+uFill*.045)*(.35+.65*max(normalize(vNormal).z,0.))*vK.x;", steel = M2({ color: 16777215, metalness: 0.62, roughness: 0.5 }, { ...k2, emit: LIT, tri: { wall: "rock", s: 0.3, obj: 1, bump: 0.28, tint: new three_module_min_exports.Color().setRGB(0.8, 0.8, 0.86) }, color: "{ float g=texture2D(uNoise,vOP.xy*9.+vOP.z*5.).g; diffuseColor.rgb=mix(diffuseColor.rgb*(.9+1.5*smoothstep(.55,.75,vK.y)),vec3(.075,.040,.022),smoothstep(.50,.70,g)*.55*(1.-smoothstep(.5,.7,vK.y))); }" }), leather = M2({ color: 5915698, roughness: 0.74 }, { ...k2, emit: LIT, tri: { wall: "rock", s: 0.22, obj: 1, bump: 0.5, tint: 11573894 } }), cloth = M2({ color: 4867393, roughness: 0.96 }, { ...k2, emit: LIT, tri: { wall: "bark", s: 0.16, obj: 1, bump: 0.35, tint: 12103330 } });
@@ -25168,7 +25655,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     }
   } };
   var opt = Object.assign({ q: "auto", sens: 1, fov: 66, snd: true, mot: !matchMedia("(prefers-reduced-motion:reduce)").matches, world: "jungle" }, store.get("opt", {}));
-  var WHY = { sharkBite: "Taken by the reef shark", kraken: "Dragged beneath the tide", roadBone: "Crushed by bone", roadStone: "Shattered", roadLoom: "Unravelled", roadScan: "Erased", flytrap: "Swallowed by the bloom", roadGuard: "Caught in the crush", skyStrike: "Knocked from the heights", crossfire: "Caught in crossfire", crushedBelow: "Buried alive", blades: "Cut apart", sweepRoute: "Cut down", surge: "Overtaken", ambush: "Caught below", drown: { jungle: "The water keeps you", desert: "Swallowed", ocean: "Lost at sea" }, swept: "Carried off", void: "It lets you fall", fell: "You fell", laser: "Unmade", boulder: "Crushed", wheel: "Broken on the wheel", mine: "Crushed", ray: "Taken", ram: "Impaled", axe: "Cleaved", anchor: "Crushed", worm: "Devoured", eel: "Devoured", lightning: "Struck down", plasma: "Burned hollow", geyser: "Burned hollow", spores: "You breathed it in", sword: "Cleaved", hand: "Swatted", tentacle: "Crushed", arrow: "Pierced", roller: "Crushed", column: "Crushed" };
+  var WHY = { reefFangs: "Caught by the shoal", sharkBite: "Taken by the reef shark", kraken: "Dragged beneath the tide", sandworm: "Taken by the sandworm", roadStone: "Shattered", roadLoom: "Unravelled", roadScan: "Erased", flytrap: "Swallowed by the bloom", roadGuard: "Caught in the crush", skyStrike: "Knocked from the heights", crossfire: "Caught in crossfire", crushedBelow: "Buried alive", blades: "Cut apart", sweepRoute: "Cut down", surge: "Overtaken", ambush: "Caught below", drown: { jungle: "The water keeps you", desert: "Swallowed", ocean: "Lost at sea" }, swept: "Carried off", void: "It lets you fall", fell: "You fell", laser: "Unmade", boulder: "Crushed", wheel: "Broken on the wheel", mine: "Crushed", ray: "Taken", ram: "Impaled", axe: "Cleaved", anchor: "Crushed", worm: "Devoured", eel: "Devoured", lightning: "Struck down", plasma: "Burned hollow", geyser: "Burned hollow", spores: "You breathed it in", sword: "Cleaved", hand: "Swatted", tentacle: "Crushed", arrow: "Pierced", roller: "Crushed", column: "Crushed" };
   var Q6 = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: 0.35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: 0.7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
   var renderer;
   var post;
@@ -25320,9 +25807,11 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     $2("omen").hidden = true;
     $2("crouch").classList.remove("biteCue", "roadCue");
     $2("jump").classList.remove("roadCue");
-    $2("crouch").hidden = false;
+    $2("crouch").hidden = $2("hold").hidden = false;
+    $2("crouch").textContent = "Crouch";
+    $2("jump").textContent = "Jump";
     $2("routeHint").hidden = true;
-    held.duck = held.ctrl = held.finger = held.biteTap = 0;
+    held.duck = held.ctrl = held.finger = held.duckTap = 0;
     $2("crouch").setAttribute("aria-pressed", "false");
     scene.add(sec.group);
     sec.group.visible = true;
@@ -25423,7 +25912,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     for (const k2 of ["menu", "pause", "over"]) $2(k2).hidden = k2 !== s2;
     $2("hud").hidden = !!s2;
   }
-  var EV = { wakeRush: [28, 0.06], roadDodge: [24, 0.08], vineWake: [35, 0], vineStrike: [23, 0.08], vineBite: [17, 0.32], routeAlarm: [24, 0], routeShot: [18, 0.06], routeWind: [26, 0], routeFire: [30, 0.27], routeHint: [15, 0], blade: [13, 0.25], windup: [26, 0.2], slam: [44, 2.4], draw: [24, 0], loose: [26, 0.8], rumble: [24, 0.8], burst: [26, 1.5], jet: [13, 0.15], thud: [22, 0.9], crack: [9, 0.35], bolt: [30, 1.4] };
+  var EV = { shoal: [22, 0], swimKick: [6, 0], bikeStart: [12, 0.11], motor: [8, 0], wakeRush: [28, 0.06], roadDodge: [24, 0.08], vineWake: [35, 0], vineStrike: [23, 0.08], vineBite: [17, 0.32], routeAlarm: [24, 0], routeShot: [18, 0.06], routeWind: [26, 0], routeFire: [30, 0.27], routeHint: [15, 0], blade: [13, 0.25], windup: [26, 0.2], slam: [44, 2.4], draw: [24, 0], loose: [26, 0.8], rumble: [24, 0.8], burst: [26, 1.5], jet: [13, 0.15], thud: [22, 0.9], crack: [9, 0.35], bolt: [30, 1.4] };
   for (const d2 of Object.values(DEF)) {
     Object.assign(EV, d2.events);
     Object.assign(Sound.prototype, d2.sfx);
@@ -25494,8 +25983,8 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       inp.r = clamp((held.r ? 1 : 0) - (held.l ? 1 : 0) + stick.x, -1, 1);
       inp.sprint = !!(held.s || stick.run);
       inp.hold = !!held.j;
-      inp.crouch = !!(held.duck || held.ctrl || held.finger || held.biteTap);
-      held.biteTap = 0;
+      inp.crouch = !!(held.duck || held.ctrl || held.finger || held.duckTap);
+      held.duckTap = 0;
       g2.update(dt2, T2, cur, laser.z, inp, look.behind ? look.yaw : look.yaw);
       if (!g2.dead && g2.z < cur.gateZ) enterNext();
       if (g2.z < g2.start - 3) laser.on = true;
@@ -25608,6 +26097,14 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
   var hudT = 0;
   function hud(gap) {
     const g2 = player;
+    if (touch) {
+      const jump = g2.swimming ? "Rise" : "Jump";
+      if ($2("jump").textContent !== jump) {
+        $2("jump").textContent = jump;
+        $2("crouch").textContent = g2.swimming ? "Dive" : "Crouch";
+      }
+      if ($2("crouch").hidden !== g2.riding) $2("crouch").hidden = $2("hold").hidden = g2.riding;
+    }
     const cue = cur.route.roadCue;
     if (touch && cur.route.incoming) {
       const press = !g2.dead && cue?.called && cue.action;
@@ -25754,7 +26251,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     const crouch = crouchKey(e2.code);
     if (crouch && state === "play") {
       e2.preventDefault();
-      if (!e2.repeat && cur.route.bloomCue?.locked) held.biteTap = 1;
+      if (!e2.repeat && (cur.route.bloomCue?.locked || player.swimming)) held.duckTap = 1;
       held[crouch] = 1;
       return;
     }
@@ -25897,7 +26394,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       } catch {
       }
     }
-    if (cur.route.bloomCue?.locked) held.biteTap = 1;
+    if (cur.route.bloomCue?.locked || player.swimming) held.duckTap = 1;
     held.finger = 1;
     duckButton.setAttribute("aria-pressed", "true");
   });
@@ -25995,7 +26492,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
   function view(dt2) {
     player.camera(dt2, T2, cur, look);
     if (state === "menu") menuCam();
-    cam.fov = baseFov + (player.run * player.amt * 6 + post.fx.flash * 18) * (opt.mot ? 1 : 0.3) - zoom * 7;
+    cam.fov = baseFov + (player.run * player.amt * 6 + player.bikeView * 10 + post.fx.flash * 18) * (opt.mot ? 1 : 0.3) - zoom * 7;
     cam.updateProjectionMatrix();
   }
   function frame2(now) {

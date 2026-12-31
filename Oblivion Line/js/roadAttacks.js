@@ -5,16 +5,17 @@ import {clamp,lerp,smooth} from './core.js';
 const attacks={
   ocean:  [['squid','Giant squid','move'],['tentacles','Tentacles','jump']],
   sunken: [['shark','Reef shark','move'],['shark','Rising shark','duck']],
-  desert: [['skull','Rolling skull','move'],['ribs','Spinning ribs','jump']],
+  desert: [['sandworm','Sandworm','move'],['wormBack','Burrowing worm','jump']],
   space:  [['shard','Falling spire','move'],['orbit','Orbiting stone','duck']],
   heaven: [['swords','Spirit blades','move'],['swords','Sword fan','duck']],
   loom:   [['spool','Loose spool','move'],['thread','Taut thread','jump']],
-  grid:   [['sentry','Rogue sentry','move'],['scan','Scan line','jump']]
+  grid:   [['block','Data block','move'],['scan','Low blocks','jump']]
 };
 export function planRoadAttacks(r){
   r.incoming=attacks[r.biome].map(([kind,name,action],i)=>({
-    kind,name,action,trigger:i?18.85:4.72,side:(i?-1:1)*(r.phase<Math.PI?1:-1),
-    speed:10.6+r.level*.46,wind:.46-.025*r.level,travel:i?.83:.93,
+    kind,name,action,trigger:i?(r.biome==='grid'?21.7:18.85):4.72,side:(i?-1:1)*(r.phase<Math.PI?1:-1),
+    speed:10.6+r.level*.46,wind:r.biome==='grid'?.4:.46-.025*r.level,
+    travel:r.biome==='grid'?(i?.73:.8):(i?.83:.93),
     start:null,locked:false,called:false,done:false,active:false,
     x:0,u:0,aimX:0,aimU:0,dir:0,eta:Infinity
   }));
@@ -33,12 +34,13 @@ export function updateRoadAttacks(r,t,dt,p,u,x){
       if(!onRoad || !(p.ground || p.jumped) || u<q.trigger || u>q.trigger+1.7)continue;
       q.start=t;
       const water=r.biome==='ocean'||r.biome==='sunken';
+      if(r.biome==='desert')r.sound('rumble',x,u+8);
       r.sound(water?'wakeRush':'routeAlarm',clamp(x+q.side*6,-13,13),u+8);
     }
     const age=t-q.start;
     if(!q.locked){
       q.aimX=clamp(x+clamp(p.vx*r.sign*.14,-.8,.8),-13,13);
-      q.aimU=u+(q.speed+clamp(-p.vz,0,9))*q.travel;
+      q.aimU=u+(q.speed+clamp(-p.vz,0,r.bikeSpeed||9))*q.travel;
       // Prefer the wide bank. Never direct a dodge into the blue drop.
       q.dir=x< -6 || (x>5.8 && x<9.45)?1:-1;
       if(age>=q.wind)q.locked=true;
@@ -46,7 +48,7 @@ export function updateRoadAttacks(r,t,dt,p,u,x){
     const progress=clamp(age/q.wind);
     q.u=q.locked?q.aimU-q.speed*(age-q.wind):lerp(q.trigger+24.9,q.aimU,progress);
     q.x=clamp(q.aimX+q.side*4.8*(1-smooth(0,1,progress)),-13,13);
-    q.eta=(q.u-u)/(q.speed+clamp(-p.vz,0,9));
+    q.eta=(q.u-u)/(q.speed+clamp(-p.vz,0,r.bikeSpeed||9));
     const signal=lateral?q.travel:q.action==='duck'?.34:.37;
     if(q.locked && !q.called && q.eta<=signal+.001){
       q.called=true;
@@ -64,7 +66,7 @@ export function roadAttackHit(r,x,y,u,height){
     if(!q.active)continue;
     const lateral=q.action==='move',duck=q.action==='duck';
     const reach=q.kind==='shark'?2.65:q.kind==='squid'?2.2:lateral?1.92:1.08;
-    const across=lateral?1.32:q.kind==='shark'?1.6:3.68;
+    const across=q.kind==='sandworm'?1.63:lateral?1.32:q.kind==='shark'?1.6:3.68;
     // u is the front of the attack. The rear of the breaching shark
     // rises clear of the player's head as the tail crosses the lane.
     const z=u-q.u,dx=Math.abs(x-q.x);
@@ -73,7 +75,7 @@ export function roadAttackHit(r,x,y,u,height){
     if(q.action==='jump' && y>=.61)continue;
     if(lateral && y>=2.48)continue;
     return q.kind==='shark'?'sharkBite':q.kind==='squid'||q.kind==='tentacles'?'kraken':
-      r.biome==='desert'?'roadBone':r.biome==='space'?'roadStone':r.biome==='heaven'?'sword':
+      r.biome==='desert'?'sandworm':r.biome==='space'?'roadStone':r.biome==='heaven'?'sword':
       r.biome==='loom'?'roadLoom':'roadScan';
   }
   return null;

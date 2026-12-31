@@ -14,7 +14,20 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
   while(!p.dead && r.u(p.z)<r.length-.12 && frame*dt<22.5){
     const u=r.u(p.z),x=p.x*mirrored;
     let target=startX,duck=false,jump=false,sprint=frame*dt<4.4 || sky;
-    if(tunnel){
+    let hold=true;
+    if(tunnel && r.trench){
+      hold=false;
+      if(p.swimming){
+        const wave=r.trench.find(o=>o.start===null||o.u>u-1.68);
+        if(shortcut && u>16)target=7.05;
+        else if(wave){
+          const lane=wave.lanes[1]!==3?1:0;
+          target=5.5+(lane-1)*1.94;
+          hold=wave.lanes[lane]===1;
+        }else target=5.5;
+        duck=!hold;
+      }else if(u>12)target=shortcut?7.16:5.5;
+    }else if(tunnel){
       duck=u>9.7 && u<14.8;
       if(u>9.4)target=6.98;
       const [mid,fin]=r.attacks;
@@ -43,17 +56,19 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     }else if(name==='miss'){
       if(u>4)target=-9.6;
     }else if(name==='middle'){
-      jump=u>35.53&&u<35.9 && p.ground;
+      jump=!r.bikeSpeed && u>35.53&&u<35.9 && p.ground;
     }
     if((sky||fall) && p.parkour && u>r.last-4.9 && u<r.last-.35)duck=true;
     if(name==='miss'||fall){
-      if(u>35.55 && u<36.1 && p.ground)jump=true;
+      if(!r.bikeSpeed && u>35.55 && u<36.1 && p.ground)jump=true;
       if(u>34)target=-9.49;
     }
     if(name==='middle'){
       const gate=r.crossingTraps;
       if(u>37.4)target=-3.22;
-      if(u>gate.gate+1){
+      if(r.bikeSpeed && u>gate.gate+1){
+        if(u>gate.end-4.5 && u<gate.end-3 && p.ground)jump=true;
+      }else if(u>gate.gate+1){
         const high=(target<gate.split)===gate.leftHigh;
         if(high && u>gate.end-3.6 && u<gate.end+.95)duck=true;
         if(!high && u>gate.end-1.85 && u<gate.end-1.2 && p.ground)jump=true;
@@ -78,7 +93,7 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     }
     const right=Math.max(-1,Math.min(1,(target-x)*1.25-p.vx*mirrored*.11))*mirrored;
     if(jump){p.jump();jumps++;}
-    const input={f:1,r:right,hold:true,sprint,crouch:duck};
+    const input={f:1,r:right,hold,sprint,crouch:duck};
 
     const previousSlide=p.slide;
     t+=dt;
@@ -89,7 +104,7 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     if(p.slide>0 && !previousSlide)slides++;
     frame++;
     lowest=Math.min(lowest,p.y);max=Math.max(max,p.y);
-    if(p.y<-3.9 && p.ground)low=true;
+    if((p.y<-3.9 && p.ground) || p.swimming)low=true;
     if(p.parkour){
       high=true;
       if(stamina===null)stamina=p.st;

@@ -16,11 +16,15 @@ At sprint speed, tap **C** or **Left Ctrl** to slide. On touch, push the stick t
 
 **In The Drowned Wood**, a hanging plant and a second plant at the roadside track you. Wait through the amber warning. Tap **C**, **Left Ctrl** or **Crouch** as the jaws glow blue and **Slide now** appears. You can dodge even when winded. Holding crouch from the start leaves you too tall.
 
-**On the other roads**, watch the incoming threat until it commits. Follow the left or right cue, then prepare for a second pass. In **The Black Tide**, sidestep the giant squid and jump its tentacles. In **The Temple Below**, dodge the first shark and duck under the rising shark. On touch, the matching button lights up when it’s time to jump or duck.
+**On The Dead Signal’s main road**, a neon bike accelerates automatically. Steer with **A/D**, the arrow keys or the stick. Dodge tall blocks, jump the low blocks and weave between pillars. Use **Space** or **Jump** for the red barrier. Crouching and sliding return when the bike disengages.
 
-**After the attacks**, jump the barricade or use the gap. Follow the gold arrows through the moving pillars. At the split, jump over red or slide under blue. Both upper routes also have a blue overhead sweep on the last landing.
+**On the other roads**, watch the incoming threat until it commits. Follow the left or right cue, then prepare for a second pass. In **The Bone Waste**, watch the sand swell, dodge the sandworm’s mouth and jump its exposed back. In **The Black Tide**, sidestep the giant squid and jump its tentacles. In **The Temple Below**, dodge the first shark and duck under the rising shark. On touch, the matching button lights up when it’s time to jump or duck.
 
-**Blue openings** lead to the tunnels. Duck under the first lintel, then listen for a two-part warning. Watch the floor and the direction cue for incoming traps. The blue trail returns to the road. A gold lift under a skylight takes you to the final high landing.
+**On foot after the attacks**, jump the barricade or use the gap. Follow the gold arrows through the moving pillars. At the split, jump over red or slide under blue. Both upper routes also have a blue overhead sweep on the last landing.
+
+**In The Temple Below’s tunnel**, a current carries you forward. Tap **Space** for a stroke or hold to keep rising. Release to sink or press **C** or **Left Ctrl** to dive. Steer with **A/D**. On touch, use **Rise**, **Dive** and the stick. Dodge the fish, then follow the ramp back to the road or dive onto a gold vent if one appears.
+
+**In the other tunnels**, duck under the first lintel, then listen for a two-part warning. Watch the floor and the direction cue for incoming traps. The blue trail returns to the road. A gold lift under a skylight takes you to the final high landing.
 
 In The Drowned Wood, a pair of amber bands marks the broken end of a log bridge. Sprint and jump across to the single band.
 
