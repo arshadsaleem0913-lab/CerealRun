@@ -41,16 +41,15 @@ for(const b of ORDER){
     p.jump();advance(7,{f:1});
     assert(p.y+p.height<=-3.21 && !p.dead,b+' ceiling while jumping');
     advance(20,{f:1});assert(!p.crouched);
-    // The same x,z must distinguish the beam on the road and the player beneath it.
-    const o=r.traps.find(q=>q.kind==='sweep'&&!q.side);
-    if(!o)assert.equal(r.blooms.length,2);
-    for(let i=0;o && i<120;i++){
-      const tz=r.origin-o.u;
-      r.update(i*.033,.033,p);
-      const x=o.cx*r.sign;
-      assert.equal(s.danger(x,0,tz),'sweepRoute');
-      assert.equal(s.danger(x,-4.5,tz),null);
-      assert.equal(s.danger(x,r.high,tz),null);
+    // A surface charge cannot hit the same coordinates in the vault or on the sky path.
+    assert.equal((r.incoming||r.blooms).length,2);
+    if(r.incoming){
+      const q=r.incoming[0],tz=r.origin-15;
+      Object.assign(q,{x:5.1,u:15,active:true});
+      assert(r.danger(q.x*r.sign,0,tz,1.84));
+      assert.equal(r.danger(q.x*r.sign,-4.5,tz,1.84),null);
+      assert.equal(r.danger(q.x*r.sign,r.high,tz,1.84),null);
+      q.active=false;
     }
     const floorZ=r.origin-17.8;
     assert.equal(s.floor(10*r.sign,floorZ,15).y,r.high);

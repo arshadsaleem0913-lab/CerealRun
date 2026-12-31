@@ -16,6 +16,20 @@ Press crouch once at sprint speed for a 0.56 s slide. It uses existing momentum.
 
 At the road exit, steer between the moving pillars and pick a side. Blue downward arrows mark the slide or duck lane, and red upward arrows mark the jump lane. The same blue cue appears on the final high landing. Look for amber bands on broken tree bridges in The Drowned Wood.
 
+### Main-floor charges
+
+These encounters replace the opening barricade and sweep on the main floor. The first attack tracks your position briefly. When the direction appears, step out of its path. The second has a separate warning. Jump as the low attack arrives or keep low until the high attack passes. On touch, the corresponding button lights up.
+
+| World | Sidestep | Second pass |
+| --- | --- | --- |
+| The Bone Waste | Rolling skull | Jump the ribs |
+| The Black Tide | Giant squid | Jump its sweeping tentacles |
+| The Hollow Orbit | Falling spire | Duck under the orbiting stones |
+| The Crimson Ascent | Spirit blades | Duck under the sword fan |
+| The Temple Below | Reef shark | Duck under the rising shark |
+| The Endless Loom | Loose spool | Jump the thread |
+| The Dead Signal | Rogue sentry | Jump the scan line |
+
 ### Drowned Wood blooms
 
 The first two surface barricades in The Drowned Wood are replaced by a hanging bloom and a lateral bite. Watch for the amber warning and listen for the rustle. The jaws and HUD turn blue as the attack locks. Tap C, Left Ctrl or Crouch within the next 0.43 s. This timed dodge works without sprinting or stamina. A slide lowers the player to 0.80 m, below the 0.92 m bite. A held crouch alone is 1.04 m tall. A quick sidestep can also leave the locked bite area.
@@ -47,12 +61,14 @@ Run the following from this directory with Chrome installed. Browser tests use a
 
 - `node live.mjs` opens the default menu and starts a run using the normal animation loop.
 - `node check.mjs` exercises vertical dodges, movement, stamina, laser deaths, bell collisions, stereo sound, 36 layout and difficulty combinations, and the other worlds.
-- `node touch.mjs` checks multitouch, cancellation and orientation changes and tap versus hold jump heights. It also slides under an overhead bar with a sprinting joystick.
+- `node touch.mjs` checks multitouch, cancellation and orientation changes and tap versus hold jump heights. It also slides under an overhead bar with a sprinting joystick and dodges the squid and shark attacks.
 - `node replay.mjs` plays the inputs in `run-*.json` through the bundled game's simulation from spawn to the next world. Each run starts at simulation time zero. The recorded inputs use a 25 ms tick.
 - `node offline-crossings.mjs` runs the branch tests against the standalone HTML. It starts at the approach, plays inputs through the crossing, and verifies the return to the road. It saves detailed results in `crossings.json`.
 - `node keys.mjs` uses discrete keyboard events for both high lines on four Bone Waste layouts in Chrome.
 - `node blooms.mjs` checks tracking, locked aim, vertical separation and early, late and missed reactions at three tick rates.
 - `node bloom-view.mjs` follows both bites in Chrome. Supply an output directory to capture the charge, lock, strike and snap.
+- `node road-attacks.mjs` tests every charge and second pass, sound triggers, aim lock, missed and timed responses, and isolation from other routes.
+- `node road-view.mjs` checks the prompts in offline Chrome. Supply an output directory to save first-person views and optionally list the world IDs to test.
 - `node road.mjs` checks the outer edges of the road, moving pillars, fatal bar contacts, slide speed and jump cancellation.
 - `node wood-bridge.mjs` compares the rendered trunk bounds with their support, samples across each log and jumps the breaks at three tick rates with moving rams.
 - `node movement.mjs` tests depleted stamina, buffered and late jumps, air reversal, moving platforms, disappearing spans, falls and laser contact.

@@ -32,7 +32,9 @@ function search(seed,width=16){
         const close=bridge && p.z<span[0]+10 && p.z>span[1];
         const middle=u>-s.route.lead-4 && u<s.route.length-4;
         if(middle && (p.launch || p.y>2.4))continue;
-        const line=middle && u>35 && u<s.route.length-9 ? -3.2*s.route.sign : 0;
+        const dodge=s.route.incoming?.[0];
+        const line=dodge?.called && dodge.u>u-3.5?(dodge.aimX+dodge.dir*3)*s.route.sign:
+          middle && u>35 && u<s.route.length-9 ? -3.2*s.route.sign : 0;
         const score=-p.z-Math.max(0,-p.y)*4+(p.ground?.4:0)+p.st*.018+(p.winded?-1:0)
           -Math.abs(p.x-(close?bridge.x:line))*(close?.75:middle?.7:.078)+(p.climb?.42:0);
         const key=[Math.round(p.x/.85),Math.round(-p.z/1.4),p.ground?0:p.vy>0?1:2].join('/');

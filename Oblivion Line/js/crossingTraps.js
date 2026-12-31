@@ -66,8 +66,6 @@ export function crossingHint(r,p,u,x,touch){
     return side+(touch?'Sprint + Crouch to slide':'Sprint + C to slide');
   }
   if(p.y<-.1 || p.y>2.2 || p.parkour)return '';
-  if(!r.blooms && u>7.2 && u<16.5)return 'Jump the barricade';
-  if(!r.blooms && u>23 && u<30.5 && Math.abs(x)<6.7)return 'Duck or slide under the sweep';
   if(u>32.1 && u<37.6 && (x<1.85 || x>4.9))return 'Jump or move through the gap';
   if(x>2.2)return '';
   if(u>38.47 && u<c.gate+.48)return 'Run between the moving pillars';

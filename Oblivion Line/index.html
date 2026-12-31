@@ -43,6 +43,7 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}se
 body.touch #routeHint{bottom:31%;max-width:78vw}
 @media(max-height:530px){body.touch #routeHint{bottom:9%;max-width:42vw}}
 #omen{--hue:#ffcb67;position:absolute;top:max(4.5vh,var(--t));left:50%;transform:translateX(-50%);width:220px;text-align:center;padding:6px 0 12px;background:radial-gradient(ellipse at center,#11030add 8%,transparent 72%);text-shadow:0 1px 4px #060104,0 1px 10px #060104}
+#omen[data-type=rush]{--hue:#ff986f;top:17%}
 #omen[data-type=high]{--hue:#88efff}#omen[data-type=standard]{--hue:#ffacf4}
 #bearing{display:block;font-size:12px;font-weight:600;letter-spacing:.18em;color:var(--hue);text-transform:uppercase}
 #action{display:block;font:400 31px/1.1 "Fell SC",serif;color:#fff7e5}
@@ -56,7 +57,8 @@ body.touch #routeHint{bottom:31%;max-width:78vw}
 #omen[data-type=bloom].now{--hue:#79faff}
 #omen[data-type=bloom].now #action{font-size:36px}
 #omen[data-type=bloom].now:after{content:"";display:block;margin:9px auto -20px;width:18px;height:18px;transform:rotate(45deg);border:solid var(--hue);border-width:0 3px 3px 0;filter:drop-shadow(0 1px 3px #021416)}
-#touch #crouch.biteCue{background:#063c47eb;border:2px solid #8dfbff;color:#fff;box-shadow:0 0 20px #3ceaffb0}
+#touch #jump.roadCue{background:#5b280aeb;border:2px solid #ffcc62;color:#fff;box-shadow:0 0 20px #ff962fb0}
+#touch #crouch.roadCue,#touch #crouch.biteCue{background:#063c47eb;border:2px solid #8dfbff;color:#fff;box-shadow:0 0 20px #3ceaffb0}
 #touch #crouch{right:calc(max(26px,var(--r)) + 99px);bottom:calc(max(40px,var(--b)) + 70px);width:74px;height:74px;font-size:15px;border-color:#b2ecf2b3}
 #touch #crouch[aria-pressed=true]{background:#164f58ca;border-color:#cdffff}
 @media(max-width:800px){#omen{top:calc(max(20px,var(--t)) + 96px)}#action{font-size:26px}#bearing{font-size:11px}}

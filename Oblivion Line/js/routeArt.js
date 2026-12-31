@@ -196,7 +196,7 @@ export function dressCrossing(r,S){
   const pool=mesh(root,cube,magma,5.5+1.4*r.pool.side,-4.5,-(r.pool.a+r.pool.b)/2,3.7,.25,r.pool.b-r.pool.a);
   pool.visible=r.pool.enabled;
   const animateBlooms=r.blooms && growBlooms(r,{own,root,group,mesh,put,line,stone,drum,ball,ring,blue,wall});
-  const animateAttacks=armEncounters(r,{root,group,mesh,box,put,world,cube,ball,drum,tip,gem,ring,
+  const animateAttacks=armEncounters(r,{own,stone,root,group,mesh,box,put,world,cube,ball,drum,tip,gem,ring,
     deck,pale,metal,dark,glow,red,blue,gold});
   // A suspended roadway with a different load-bearing structure in each world.
   for(const side of [-1,1]){
@@ -292,18 +292,7 @@ export function dressCrossing(r,S){
   }
   for(const o of r.traps){
     const g=o.mesh=group(o.x,o.y,o.u);
-    if(o.kind==='sweep'){
-      const size=9.6;
-      mesh(g,cube,dark,0,0,0,size,.35,.43);
-      mesh(g,cube,red,0,-.085,.23,size,.06,.04);
-      for(let i=-4;i<=4;i++)mesh(g,gem,metal,i*size/9,.018,.243,.095,.157,.11);
-      if(world==='loom'){
-        mesh(g,ball,pale,0,0,0,size*.5,.2,.28);
-        o.shuttle=mesh(g,drum,glow,0,0,.31,.15,.74,.15);
-        o.shuttle.rotation.z=Math.PI/2;
-      }
-      for(const s of [-1,1])mesh(g,gem,red,s*size/2,0,0,.19,.17,.23);
-    }else if(o.kind==='cargo'){
+    if(o.kind==='cargo'){
       mesh(g,MDL.crate,deck,0,0,0,1.67);
     }else if(o.kind==='debris'){
       mesh(g,gem,pale,0,.86,0,1.02);
@@ -325,10 +314,8 @@ export function dressCrossing(r,S){
         mesh(g,cube,j%2?metal:red,j*.38,.5,0,.255,1,.52);
       }
     }
-    if(o.kind!=='sweep'){
-      o.tell=mesh(root,ring,red,o.x,-4.465,-o.u,1.19,.73,.9);
-      o.tell.rotation.x=-Math.PI/2;
-    }
+    o.tell=mesh(root,ring,red,o.x,-4.465,-o.u,1.19,.73,.9);
+    o.tell.rotation.x=-Math.PI/2;
   }
   for(const {geo,mat,list} of batches.values()){
     const o=new T.InstancedMesh(geo,mat,list.length);
@@ -342,7 +329,7 @@ export function dressCrossing(r,S){
     const near=p && r.u(p.z)>-30 && r.u(p.z)<r.length+4;
     if(world==='grid')signal.emissiveIntensity=1.95+.85*Math.sin(t*14)+.5*Math.sin(t*31.3);
     pool.position.y=r.pool.y-.125;
-    animateAttacks(t,p);
+    animateAttacks(t,p,dt);
     animateBlooms?.(t,p);
     for(const b of r.surfaces)if(b.mesh){
       b.mesh.visible=!b.gone; b.mesh.position.y=b.y;
@@ -355,21 +342,16 @@ export function dressCrossing(r,S){
     for(const o of r.traps){
       o.mesh.position.x=o.cx;
       o.mesh.position.y=o.low;
-      if(o.kind==='sweep'){
-        o.mesh.position.y+=.18; o.mesh.rotation.y=o.angle;
-        if(o.shuttle)o.shuttle.position.x=o.dx*.67*Math.sin(3.8*t+o.u);
-      }else{
-        o.tell.position.x=o.cx; o.tell.scale.x=o.dx*(o.warn?1.15+.15*Math.cos(t*28):1);
-        if(o.chain){
-          o.chain.rotation.z=o.angle;
-          o.chain.position.set(4.6+.835*Math.sin(o.angle),-1.65-1.11*Math.cos(o.angle),-o.u);
-        }
-        if(!['cargo','debris','censer'].includes(o.kind)){
-          o.mesh.scale.y=Math.max(.001,o.top-o.low);
-          o.mesh.scale.x=o.dx;
-        }
-        if(o.kind==='debris')o.mesh.rotation.y=t*1.5;
+      o.tell.position.x=o.cx; o.tell.scale.x=o.dx*(o.warn?1.15+.15*Math.cos(t*28):1);
+      if(o.chain){
+        o.chain.rotation.z=o.angle;
+        o.chain.position.set(4.6+.835*Math.sin(o.angle),-1.65-1.11*Math.cos(o.angle),-o.u);
       }
+      if(!['cargo','debris','censer'].includes(o.kind)){
+        o.mesh.scale.y=Math.max(.001,o.top-o.low);
+        o.mesh.scale.x=o.dx;
+      }
+      if(o.kind==='debris')o.mesh.rotation.y=t*1.5;
     }
     for(const pad of r.pads){
       const age=t-(pad.trigger??-10), burst=age>.18 && age<.84;

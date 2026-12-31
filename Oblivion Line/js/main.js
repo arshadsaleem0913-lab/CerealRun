@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse
 document.body.classList.toggle('touch', touch);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('oblivion.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oblivion.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchMedia('(prefers-reduced-motion:reduce)').matches, world: 'jungle' }, store.get('opt', {}));
-const WHY = { flytrap:'Swallowed by the bloom', roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
+const WHY = { sharkBite:'Taken by the reef shark', kraken:'Dragged beneath the tide', roadBone:'Crushed by bone', roadStone:'Shattered', roadLoom:'Unravelled', roadScan:'Erased', flytrap:'Swallowed by the bloom', roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
 
 let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stormT = 4, stare = 0, zoom = 0; const lamps = [];
@@ -44,7 +44,8 @@ const mkSection = (n, s0) => new Section(ORDER[(startB + n) % ORDER.length], s0,
 function show(sec) {
   cur = sec;
   $('omen').hidden = true;
-  $('crouch').classList.remove('biteCue');
+  $('crouch').classList.remove('biteCue','roadCue');
+  $('jump').classList.remove('roadCue');
   $('crouch').hidden = false;
   $('routeHint').hidden = true;
   held.duck = held.ctrl = held.finger = held.biteTap = 0;
@@ -73,7 +74,7 @@ let cardTO; function card() { $('cardt').textContent = NAMES[cur.biome]; $('card
 function screen(s) { for (const k of ['menu', 'pause', 'over']) $(k).hidden = k !== s; $('hud').hidden = !!s; }
 
 // ---------- what each event in the world sounds and feels like
-const EV = { vineWake:[35,0], vineStrike:[23,.08], vineBite:[17,.32], routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
+const EV = { wakeRush:[28,.06], roadDodge:[24,.08], vineWake:[35,0], vineStrike:[23,.08], vineBite:[17,.32], routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
 function events() {
   const g = player; for (const e of cur.events) {
@@ -122,7 +123,7 @@ function omen(g) {
   const dir = side < -.13 ? '‹ Left' : side > .13 ? 'Right ›' : ahead > 0 ? 'Ahead' : 'Behind';
   const label = dir + ' · ' + w.type;
   if ($('bearing').textContent !== label) $('bearing').textContent = label;
-  if (o.dataset.type !== w.type) {
+  if (o.dataset.type !== w.type || $('action').textContent!==patterns[w.type].action) {
     o.dataset.type = w.type;
     $('action').textContent = patterns[w.type].action;
   }
@@ -146,8 +147,31 @@ function bloomOmen(g){
   if($('action').textContent!==action)$('action').textContent=action;
   $('meter').firstChild.style.transform='scaleX('+b.charge+')';
 }
+function roadOmen(g){
+  const o=$('omen'),q=cur.route.roadCue;
+  o.hidden=!q || !!g.dead;
+  if(o.hidden)return;
+  const side=q.dir*cur.route.sign;
+  const action=!q.locked?'Get ready':q.action==='move'?(side<0?'‹ Move left':'Move right ›'):q.action==='duck'?'Duck':'Jump';
+  const label=q.name+' · '+(q.called?'Now':'Incoming');
+  if($('bearing').textContent!==label)$('bearing').textContent=label;
+  if($('action').textContent!==action)$('action').textContent=action;
+  o.dataset.type=q.action==='duck'?'high':q.action==='move'?'rush':'low';
+  o.classList.toggle('now',q.called);
+  const k=q.locked?.36+.64*clamp(1-q.eta/q.travel):.36*clamp((T-q.start)/q.wind);
+  $('meter').firstChild.style.transform='scaleX('+k+')';
+}
 let hudT = 0;
-function hud(gap) { const g = player; if (cur.biome === 'heaven') omen(g);
+function hud(gap) { const g = player;
+  const cue=cur.route.roadCue;
+  if(touch && cur.route.incoming){
+    const press=!g.dead && cue?.called && cue.action;
+    $('jump').classList.toggle('roadCue',press==='jump');
+    $('crouch').classList.toggle('roadCue',press==='duck');
+  }
+  if(cue)roadOmen(g);
+  else if (cur.biome === 'heaven') omen(g);
+  else if(cur.route.incoming)$('omen').hidden=true;
   if(cur.route.blooms)bloomOmen(g);
   const stamina=$('st');
   stamina.firstChild.style.width=(g.parkour?100:g.st)+'%';

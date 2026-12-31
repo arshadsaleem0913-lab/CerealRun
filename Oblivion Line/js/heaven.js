@@ -145,7 +145,10 @@ function intercept(x, z, P, speed) {
 // The final pair offers opposite height dodges. Reserve the takeoff and
 // landing window even when the runner changes pace during a charge.
 function nearSplit(S,z){
-  return Math.abs(S.route.u(z)-S.route.crossingTraps.end)<4.6;
+  const u=S.route.u(z);
+  // Reserve the reaction window for a charging sword formation.
+  return Math.abs(u-S.route.crossingTraps.end)<4.6 ||
+    (S.route.incoming && u>4 && u<33);
 }
 
 function approach(S, z, range) {

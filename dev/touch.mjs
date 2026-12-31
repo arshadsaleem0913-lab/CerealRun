@@ -112,5 +112,43 @@ try{
   }
   await touch('touchCancel');
   console.log('Both bloom warnings, lit Crouch button and quick taps passed');
+  // Dodge both passes without teleporting between them. Aim the stick
+  // diagonally after the actual lane cue, then run straight into the sweep.
+  for(const b of ['ocean','sunken']){
+    await page.evaluate(async b=>{
+      const g=GAME;
+      await g.need(b);
+      g.snap({b,seed:5});
+      g.put({x:0,z:g.cur.route.origin-3,y:0});
+      g.p.ground=true;
+    },b);
+    await touch('touchStart',{...running,y:304});
+    await touch('touchMove',running);
+    const side=await page.evaluate(()=>{
+      const g=GAME,r=g.cur.route,q=r.incoming[0];
+      for(let j=0;j<120 && !q.called;j++)g.hud(g.step(1/60));
+      return q.dir*r.sign;
+    });
+    assert(Math.abs(side)===1);
+    await touch('touchMove',{...running,x:82+side*71});
+    await page.evaluate(()=>{for(let j=0;j<32;j++)GAME.hud(GAME.step(1/60));});
+    await touch('touchMove',running);
+    const key=b==='ocean'?'jump':'crouch';
+    const cue=await page.evaluate(key=>{
+      const g=GAME,r=g.cur.route,q=r.incoming[1];
+      for(let j=0;j<220 && !q.called && !g.p.dead;j++)g.hud(g.step(1/60));
+      return [g.p.dead,q.called,document.getElementById(key).classList.contains('roadCue')];
+    },key);
+    assert.deepEqual(cue,[null,true,true],b);
+    await touch('touchStart',running,key==='jump'?jump:{id:2,x:rects[3].x+37,y:rects[3].y+37});
+    const result=await page.evaluate(key=>{
+      const g=GAME;
+      for(let j=0;j<39;j++)g.hud(g.step(1/60));
+      return [g.p.dead,g.cur.route.incoming[1].eta<-.12,document.getElementById(key).classList.contains('roadCue')];
+    },key);
+    assert.deepEqual(result,[null,true,false],b);
+    await touch('touchCancel');
+    console.log(b,'touch sidestep and',key,'passed');
+  }
   assert.equal(errors.length,0);
 }finally{await browser.close()}

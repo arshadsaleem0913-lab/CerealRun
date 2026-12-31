@@ -1,6 +1,7 @@
 // Probe the new contacts with unassisted forward movement. A route clear
 // alone doesn't tell us whether a missed slide or an edge run can slip by.
 import './sim.mjs';
+import {planRoadAttacks} from '../Oblivion Line/js/roadAttacks.js';
 import {Section,ORDER} from '../Oblivion Line/js/world.js';
 import {THREE} from '../Oblivion Line/js/core.js';
 import {Player} from '../Oblivion Line/js/player.js';
@@ -16,6 +17,7 @@ for(const world of ORDER){
     p.reset(s);
     Object.assign(p,{x:x*r.sign,z:r.origin-u,y,vz:-9});
     t=0;
+    if(r.incoming)planRoadAttacks(r);
     for(const b of r.blooms||[])Object.assign(b,{start:null,locked:false,snapped:false,active:false});
   }
   function run(n,duck=false,sprint=true){
@@ -30,8 +32,8 @@ for(const world of ORDER){
       start(x,3);run(110);
       assert.equal(p.dead,'flytrap');
     }else{
-      start(x,10);run(70);
-      assert(r.u(p.z)<16.5 && !p.dead,'straight through first hurdle');
+      start(x,3);run(130);
+      assert(p.dead && r.incoming[0].active,world+' evaded rush without moving');
     }
   }
   start(0,c.gate-6);run(55);

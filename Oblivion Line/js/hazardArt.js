@@ -1,3 +1,4 @@
+import {armRoad} from './roadArt.js';
 import { THREE as T, MDL, FAR, clamp } from './core.js';
 
 // Fit existing world props to the active volumes without scaling shared
@@ -163,7 +164,9 @@ export function armEncounters(r,kit){
       for(let i=-1;i<=1;i++)mesh(g,cube,red,i*.77,0,.54,.09,2.62,.07);
     }
   }
-  return (t,p)=>{
+  const road=r.incoming && armRoad(r,{...kit,prop});
+  return (t,p,dt)=>{
+    road?.(t,dt,p);
     const u=p?r.u(p.z):0;
     for(const o of r.crossingTraps.traps){
       const g=o.body;

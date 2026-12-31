@@ -43,12 +43,10 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     }else if(name==='miss'){
       if(u>4)target=-9.6;
     }else if(name==='middle'){
-      jump=(u>13.87&&u<14.23 || u>35.53&&u<35.9) && p.ground;
-      duck=u>26.5 && u<33;
+      jump=u>35.53&&u<35.9 && p.ground;
     }
     if((sky||fall) && p.parkour && u>r.last-4.9 && u<r.last-.35)duck=true;
     if(name==='miss'||fall){
-      if(name==='miss' && u>14 && u<14.6 && p.ground)jump=true;
       if(u>35.55 && u<36.1 && p.ground)jump=true;
       if(u>34)target=-9.49;
     }
@@ -64,6 +62,14 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     if(r.blooms && (name==='middle'||name==='miss') && u<33.5){
       jump=false;
       duck=!!r.bloomCue?.locked && r.bloomCue.eta<.26;
+    }
+    if(r.incoming && (name==='middle'||name==='miss')){
+      const [rush,pass]=r.incoming;
+      if(rush.called && rush.u>u-3.2)target=rush.aimX+rush.dir*3.32;
+      if(pass.called && pass.u>u-2.95){
+        if(pass.action==='duck')duck=true;
+        if(pass.action==='jump' && pass.eta>0 && p.ground)jump=true;
+      }
     }
     if(s.warning?.eta<=.48 && p.y>-.6 && p.y<2){
       if(s.warning.type==='high')duck=true;

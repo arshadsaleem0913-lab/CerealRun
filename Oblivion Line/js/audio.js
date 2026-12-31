@@ -18,6 +18,15 @@ export class Sound {
     this.hiss(2450,240,.53,.36,1.15,1,.025);
     this.hiss(370,85,.44,.42,1,0,.046);
   }
+  wakeRush(v,p) {
+    this.hiss(180,1450,.88,.78*v,.74,2,.22,p);
+    this.tone(96,43,.76,.68*v,'triangle',2,0,.13,p);
+    for(let i=0;i<4;i++)this.hiss(1900,260,.27,.29*v,1.5,1,.025,p,.09*i);
+  }
+  roadDodge(v,p) {
+    this.tone(590,95,.29,.36*v,'triangle',1,0,.009,p);
+    this.hiss(3600,170,.5,.62*v,1.14,1,.05,p);
+  }
   vineWake(v,p) {
     this.hiss(410,2380,.71,.72*v,1.3,1,.19,p);
     for(let i=0;i<3;i++)this.tone(116+i*19,62,.22,.32*v,'triangle',1,i*.12,.022,p);

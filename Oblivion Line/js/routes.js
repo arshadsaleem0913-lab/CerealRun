@@ -5,6 +5,7 @@ import { fx } from './fx.js';
 import { planSky, moveSky, skyHint } from './parkour.js';
 import { planAttacks, updateAttacks, encounterHit, warning } from './encounters.js';
 import { planCrossingTraps, moveCrossingTraps, crossingHit, crossingHint } from './crossingTraps.js';
+import { planRoadAttacks,updateRoadAttacks,roadAttackHit } from './roadAttacks.js';
 import { plantBlooms, moveBlooms, bloomHit } from './blooms.js';
 import { dressCrossing } from './routeArt.js';
 
@@ -84,10 +85,7 @@ class Crossing {
     if(this.secret)pad(7.05,26,bottom);
     this.traps.push({kind:this.theme[3],x:4.22,u:19.6,y:bottom});
     if(this.biome==='jungle')plantBlooms(this);
-    else{
-      this.box(-13.5,13.5,16.5,17.25,.72,.72,'hurdle');
-      this.traps.push({kind:'sweep',x:0,u:30,y:0,side:0});
-    }
+    else planRoadAttacks(this);
     this.box(-13.5,1.5,37.6,38.35,.75,.75,'hurdle');
     this.box(5.25,13.5,37.6,38.35,.75,.75,'hurdle');
     planCrossingTraps(this,random);
@@ -102,14 +100,10 @@ class Crossing {
       const phase=t*w+this.phase+o.u*.61, wave=Math.sin(phase);
       const q=smooth(-.42,.26,wave), cycle=(phase/(Math.PI*2)%1+1)%1;
       o.cx=o.x; o.dx=1.04; o.dz=.62; o.low=o.y; o.top=o.y+2.6; o.warn=0;
-      if(o.kind!=='sweep' && p && p.y<-.8 && u>9.7 && u<19 && !o.told){
+      if(p && p.y<-.8 && u>9.7 && u<19 && !o.told){
         o.told=true;this.sound('routeAlarm',o.x,o.u);
       }
       switch(o.kind){
-        case 'sweep':
-          o.cx+=wave*2.6; o.dx=4.8;
-          o.low=o.y+1.31; o.top=o.low+.36; o.dz=.24; o.angle=wave*.29;
-          break;
         case 'censer':
           o.angle=.86*wave; o.cx=4.6+1.67*Math.sin(o.angle);
           o.low=bottom+2.85-2.22*Math.cos(o.angle)-.58; o.top=o.low+1.16;
@@ -129,6 +123,7 @@ class Crossing {
     updateAttacks(this,t,p,u,x);
     moveCrossingTraps(this,t,p,u,x);
     if(this.blooms)moveBlooms(this,t,dt,p,u,x);
+    else updateRoadAttacks(this,t,dt,p,u,x);
     for(const pad of this.pads){
       const close=p && Math.abs(p.y-pad.y)<1.5 && u>pad.u-9 && u<pad.u+1 && Math.abs(x-pad.x)<5;
       if(close && !pad.near)this.sound('routeHint',pad.x,pad.u);
@@ -188,13 +183,11 @@ class Crossing {
   danger(wx,y,z,height){
     const x=wx*this.sign,u=this.u(z);
     for(const o of this.traps){
-      const yaw=o.kind==='sweep'?o.angle:0;
-      const dx=x-o.cx,dz=u-o.u;
-      const a=dx*Math.cos(yaw)+dz*Math.sin(yaw),b=dz*Math.cos(yaw)-dx*Math.sin(yaw);
-      if(Math.abs(a)>o.dx+.25 || Math.abs(b)>o.dz+.26 || y>=o.top || y+height<=o.low || o.top-o.low<.08)continue;
-      return o.kind==='sweep'?'sweepRoute':'routeTrap';
+      if(Math.abs(x-o.cx)>o.dx+.25 || Math.abs(u-o.u)>o.dz+.26 || y>=o.top || y+height<=o.low || o.top-o.low<.08)continue;
+      return 'routeTrap';
     }
-    return (this.blooms && bloomHit(this,x,y,u,height)) || crossingHit(this,x,y,u,height) || encounterHit(this,x,y,u,height);
+    const hit=this.blooms?bloomHit(this,x,y,u,height):roadAttackHit(this,x,y,u,height);
+    return hit || crossingHit(this,x,y,u,height) || encounterHit(this,x,y,u,height);
   }
   begin(p,t,dt){
     if(!this.has(p.z)){p.launch=null;return;}
