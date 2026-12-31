@@ -18,9 +18,10 @@ try{
         if(on)down.add(code);else down.delete(code);
       }
       key('KeyW',true);key('ShiftLeft',true);
-      let st=null,air=false,stepsTaken=0;
+      let st=null,air=false,slid=false,stepsTaken=0;
       for(let i=0;i<430 && !p.dead && r.u(p.z)<r.length-.12;i++){
         const u=r.u(p.z);
+        key('KeyC',p.parkour && u>r.last-4.9 && u<r.last-.35);
         if(p.parkour){
           if(st===null)st=p.st;
           if(p.st!==st)throw Error('Stamina drained');
@@ -37,14 +38,15 @@ try{
           if(!p.ground && (down.has('KeyA')||down.has('KeyD')))air=true;
         }else{key('KeyA',false);key('KeyD',false);key('Space',false);}
         g.hud(g.step(.025));g.view(.025);
+        if(p.slide && Math.abs(u-r.last+1.24)<.43)slid=true;
       }
       for(const code of [...down])key(code,false);
-      runs.push({seed,side,stepsTaken,air,dead:p.dead,landed:landed.size,pattern:steps.map(b=>b.kind+(landed.has(b)?'':'!')).join('/'),
+      runs.push({seed,side,stepsTaken,air,slid,dead:p.dead,landed:landed.size,pattern:steps.map(b=>b.kind+(landed.has(b)?'':'!')).join('/'),
         done:r.u(p.z)>r.length-.15&&p.ground&&!p.parkour&&p.st<st});
     }
     return runs;
   });
   console.table(results);
-  assert(results.every(r=>r.landed===4 && r.done && !r.dead && r.stepsTaken>=2 && r.air));
+  assert(results.every(r=>r.landed===4 && r.done && !r.dead && r.stepsTaken>=2 && r.air && r.slid));
   assert(!errors.length);
 }finally{await browser.close()}

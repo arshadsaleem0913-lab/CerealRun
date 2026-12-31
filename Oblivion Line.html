@@ -16078,14 +16078,17 @@ ${o2.color}`);
     }
     A2.bridge = [MDL.bridgeA, MDL.bridgeB, MDL.bridgeC];
     {
-      const tr3 = loft((t2, p2) => p2.set(Math.sin(t2 * 5) * 0.1, (t2 - 0.5) * 1, 0), (t2, a2) => 1.32 + 0.07 * Math.sin(a2 * 5) + 0.05 * fbm(t2 * 9, Math.cos(a2) * 2, Math.sin(a2) * 2), 60, 34);
-      A2.trunkBridge = (len) => {
-        const g2 = tr3.clone();
-        g2.scale(1, len, 1);
-        return displace(g2, (v4) => {
-          if (v4.x > 0.98) v4.x = 0.98 + (v4.x - 0.98) * 0.22;
-        });
-      };
+      const tr3 = loft(
+        (t2, p2) => p2.set(0, t2 - 0.5, 0),
+        (t2, a2) => 1.32 + 0.07 * Math.sin(a2 * 5) + 0.05 * fbm(t2 * 9, Math.cos(a2) * 2, Math.sin(a2) * 2),
+        60,
+        34
+      );
+      A2.trunkBridge = (len) => displace(tr3.clone(), (v4) => {
+        v4.x += Math.sin((v4.y + 0.5) * 5) * 0.1;
+        if (v4.x > 0.91) v4.x = 1 + (v4.x - 1) * 0.095;
+        v4.y *= len;
+      });
     }
     {
       const leg = (a2) => at2(loft((t2, p2) => p2.set(0.12 + 0.34 * t2 * t2, 1 - t2 * 1, 0), (t2) => 0.035 + 0.012 * t2, 12, 7), 0, 0, 0, 0, a2, 0);
@@ -16919,6 +16922,10 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       s2.connect(F2).connect(a2).connect(this.bus(pan, wet));
       s2.start(t2, Math.random() * 2);
       s2.stop(t2 + d2 + 0.05);
+    }
+    slide() {
+      this.hiss(2450, 240, 0.53, 0.36, 1.15, 1, 0.025);
+      this.hiss(370, 85, 0.44, 0.42, 1, 0, 0.046);
     }
     routeAlarm(v4, p2) {
       this.hiss(460, 1950, 0.46, 0.54 * v4, 1.4, 1, 0.18, p2);
@@ -17983,6 +17990,83 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     return (o2.sky ? r2.theme[0] : r2.theme[1]) + "   ·   " + a2;
   }
 
+  // js/crossingTraps.js
+  function planCrossingTraps(r2, random) {
+    const gate = 46.8 + random.range(-0.45, 0.45);
+    const end = r2.length - random.range(8.6, 9.6);
+    const offset = random.range(-0.23, 0.23);
+    const split = random.pick([-4.43, -2.04]);
+    const leftHigh = random() < 0.5;
+    const traps = [];
+    function add(kind, x0, x1, u2, y2) {
+      const o2 = { kind, x: (x0 + x1) / 2, x0, x1, u: u2, y: y2, low: y2, top: y2 + 2.9, dz: 0.4, dx: 0 };
+      traps.push(o2);
+      return o2;
+    }
+    for (let i2 = 0; i2 < 3; i2++) {
+      const x2 = offset - 6.32 * i2;
+      const radius = 1.36 + 0.083 * r2.level;
+      add("guard", x2 - radius, x2 + radius, gate, 0);
+    }
+    add(leftHigh ? "high" : "low", -7.69, split, end, 0);
+    add(leftHigh ? "low" : "high", split, 1.98, end, 0);
+    for (const side of [-1, 1]) {
+      add("high", side > 0 ? 7.99 : -12.58, side > 0 ? 12.58 : -7.99, r2.last - 1.24, r2.high).side = side;
+    }
+    r2.crossingTraps = { gate, end, split, leftHigh, traps, offset };
+  }
+  function moveCrossingTraps(r2, t2, p2, u2, x2) {
+    const c3 = r2.crossingTraps;
+    const a2 = t2 * (1.59 + 0.13 * r2.level) + r2.phase;
+    c3.shift = (0.71 + 0.1 * r2.level) * Math.sin(a2);
+    for (const o2 of c3.traps) {
+      const high = o2.kind === "high";
+      if (o2.kind === "guard") o2.dx = Math.min(c3.shift, 2 - o2.x1);
+      else {
+        const wave = Math.sin(a2 * 1.68 + o2.u);
+        o2.low = o2.y + (high ? 1.29 + 0.105 * wave : 0.064);
+        o2.top = o2.low + (high ? 0.54 : 0.48 + 0.055 * wave);
+        o2.dz = 0.27;
+      }
+    }
+    if (!p2 || p2.dead) return;
+    const onRoad = p2.y > -0.1 && p2.y < 2.2 && !p2.launch?.fired && x2 < 2.25;
+    const cue = p2.parkour && Math.abs(x2) > 7.97 && u2 > r2.last - 16 && u2 < r2.last - 1 ? "sky" : onRoad && u2 > c3.gate - 10.5 && u2 < c3.gate ? "guard" : onRoad && u2 > c3.end - 9.8 && u2 < c3.end ? "split" : "";
+    if (cue && !c3[cue]) {
+      c3[cue] = true;
+      r2.sound(
+        "routeAlarm",
+        cue === "sky" ? Math.sign(x2) * 10 : cue === "guard" ? 0 : -3.2,
+        cue === "sky" ? r2.last - 1.24 : cue === "guard" ? c3.gate : c3.end
+      );
+    }
+  }
+  function crossingHit(r2, x2, y2, u2, height) {
+    for (const o2 of r2.crossingTraps.traps) {
+      if (Math.abs(u2 - o2.u) > o2.dz + 0.24 || x2 < o2.x0 + o2.dx - 0.22 || x2 > o2.x1 + o2.dx + 0.22) continue;
+      if (y2 + height > o2.low && y2 < o2.top) return o2.kind === "guard" ? "roadGuard" : "sweepRoute";
+    }
+    return null;
+  }
+  function crossingHint(r2, p2, u2, x2, touch2) {
+    const c3 = r2.crossingTraps;
+    if (p2.parkour && Math.abs(x2) > 7.97 && u2 > r2.last - 14.6 && u2 < r2.last - 0.65) {
+      const side = r2.alert?.sky ? (r2.alert.side * r2.sign > 0 ? "Left" : "Right") + "   ·   " : "";
+      return side + (touch2 ? "Sprint + Crouch to slide" : "Sprint + C to slide");
+    }
+    if (p2.y < -0.1 || p2.y > 2.2 || p2.parkour) return "";
+    if (u2 > 7.2 && u2 < 16.5) return "Jump the barricade";
+    if (u2 > 23 && u2 < 30.5 && Math.abs(x2) < 6.7) return "Duck or slide under the sweep";
+    if (u2 > 32.1 && u2 < 37.6 && (x2 < 1.85 || x2 > 4.9)) return "Jump or move through the gap";
+    if (x2 > 2.2) return "";
+    if (u2 > 38.47 && u2 < c3.gate + 0.48) return "Run between the moving pillars";
+    if (u2 > c3.gate + 0.48 && u2 < c3.end + 0.5 && x2 > -8.3) {
+      const leftHigh = c3.leftHigh === r2.sign > 0;
+      return leftHigh ? "Left duck   ·   Right jump" : "Left jump   ·   Right duck";
+    }
+    return "";
+  }
+
   // js/hazardArt.js
   function armEncounters(r2, kit) {
     const {
@@ -18013,6 +18097,58 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const m2 = mesh(g2, geo, mat2, 0, 0, 0, x2 / size.x, y2 / size.y, z2 / size.z);
       m2.position.copy(c3).multiply(m2.scale).negate();
       return m2;
+    }
+    const idol = {
+      jungle: "stump",
+      desert: "skull",
+      ocean: "crate",
+      space: "spireA",
+      heaven: "arhat",
+      sunken: "coralA",
+      loom: "needleeye",
+      grid: "sentry"
+    }[world];
+    for (const o2 of r2.crossingTraps.traps) {
+      const g2 = o2.body = group(o2.x, o2.y, o2.u), w2 = o2.x1 - o2.x0;
+      if (o2.kind === "guard") {
+        mesh(g2, cube, dark, 0, 0, -0.18, w2, 2.91, 0.4);
+        prop(g2, idol, world === "desert" ? pale : deck, w2 * 0.92, 2.82, 0.77);
+        for (const sign of [-1, 1]) {
+          mesh(g2, cube, red, sign * (w2 / 2 - 0.05), 0, 0.15, 0.082, 2.96, 0.32);
+          mesh(g2, cube, glow, 0, sign * 1.41, 0.22, w2, 0.078, 0.42);
+        }
+        continue;
+      }
+      const high = o2.kind === "high", edge = high ? blue : red;
+      mesh(g2, cube, dark, 0, 0, 0, w2, 0.96, 0.47);
+      mesh(g2, cube, edge, 0, high ? -0.39 : 0.39, 0.24, w2, 0.19, 0.08);
+      for (const sign of [-1, 1]) {
+        mesh(g2, cube, glow, sign * (w2 * 0.5 - 0.083), 0, 0, 0.12, 1, 0.54);
+        const tilt = (high ? 1 : -1) * sign;
+        mesh(g2, cube, edge, sign * 0.23, 0, 0.27, 0.56, 0.095, 0.045).rotation.z = tilt * 0.6;
+        for (const dist of [2.4, 3.32]) {
+          box(edge, o2.x + sign * 0.37, o2.y + 0.024, o2.u - dist, 0.91, 0.032, 0.069, 0, tilt * 0.62);
+        }
+      }
+      if (world === "grid" || world === "loom") {
+        mesh(g2, cube, glow, 0, high ? 0.31 : -0.31, 0.24, w2, 0.065, 0.045);
+      } else {
+        const shell = mesh(g2, drum, world === "desert" ? pale : metal, 0, 0, 0.01, 0.36, w2, 0.254);
+        shell.rotation.z = Math.PI / 2;
+      }
+    }
+    for (const x2 of [-3.16, -9.48]) for (const side of [-1, 1]) {
+      for (let i2 = 0; i2 < 3; i2++) box(
+        gold,
+        x2 + side * 0.34,
+        0.027,
+        r2.crossingTraps.gate - 2.9 + i2 * 0.94,
+        0.87,
+        0.033,
+        0.068,
+        0,
+        -side * 0.65
+      );
     }
     for (const o2 of r2.attacks) {
       const k2 = o2.kind, high = o2.action === "Duck", mat2 = high ? blue : red;
@@ -18130,6 +18266,12 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     }
     return (t2, p2) => {
       const u2 = p2 ? r2.u(p2.z) : 0;
+      for (const o2 of r2.crossingTraps.traps) {
+        const g2 = o2.body;
+        g2.visible = u2 > o2.u - 58 && u2 < o2.u + 19;
+        g2.position.set(o2.x + o2.dx, (o2.low + o2.top) / 2, -o2.u);
+        if (o2.kind !== "guard") g2.scale.y = o2.top - o2.low;
+      }
       for (const o2 of r2.attacks) {
         const g2 = o2.body, m2 = o2.marker;
         const near = Math.abs(u2 - o2.u) < 39 && (!p2 || (o2.sky ? p2.y > 1 : p2.y < 0));
@@ -18698,9 +18840,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       planAttacks(this, random);
       if (this.secret) pad(7.05, 26, bottom);
       this.traps.push({ kind: this.theme[3], x: 4.22, u: 19.6, y: bottom });
-      this.box(-5.7, 5.7, 16.5, 17.25, 0.78, 0.78, "hurdle");
+      this.box(-13.5, 13.5, 16.5, 17.25, 0.72, 0.72, "hurdle");
       this.traps.push({ kind: "sweep", x: 0, u: 30, y: 0, side: 0 });
-      this.box(-8, 1.5, 37.6, 38.35, 0.77, 0.77, "hurdle");
+      this.box(-13.5, 1.5, 37.6, 38.35, 0.75, 0.75, "hurdle");
+      this.box(5.25, 13.5, 37.6, 38.35, 0.75, 0.75, "hurdle");
+      planCrossingTraps(this, random);
     }
     build(S3) {
       this.section = S3;
@@ -18764,6 +18908,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       }
       moveSky(this, t2, p2, u2);
       updateAttacks(this, t2, p2, u2, x2);
+      moveCrossingTraps(this, t2, p2, u2, x2);
       for (const pad of this.pads) {
         const close = p2 && Math.abs(p2.y - pad.y) < 1.5 && u2 > pad.u - 9 && u2 < pad.u + 1 && Math.abs(x2 - pad.x) < 5;
         if (close && !pad.near) this.sound("routeHint", pad.x, pad.u);
@@ -18831,7 +18976,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         if (Math.abs(a2) > o2.dx + 0.25 || Math.abs(b2) > o2.dz + 0.26 || y2 >= o2.top || y2 + height <= o2.low || o2.top - o2.low < 0.08) continue;
         return o2.kind === "sweep" ? "sweepRoute" : "routeTrap";
       }
-      return encounterHit(this, x2, y2, u2, height);
+      return crossingHit(this, x2, y2, u2, height) || encounterHit(this, x2, y2, u2, height);
     }
     begin(p2, t2, dt2) {
       if (!this.has(p2.z)) {
@@ -18902,9 +19047,14 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     }
     hint(p2, touch2) {
       const u2 = this.u(p2.z), x2 = p2.x * this.sign;
+      const gap = this.section?.logGap;
+      if (!p2.dead && gap && p2.z > gap.edge && p2.z < gap.edge + 9 && Math.abs(p2.x - gap.x) < 3)
+        return "Broken trunk   ·   Sprint and jump";
       if (p2.dead || u2 < -this.lead - 4 || u2 > this.length) return "";
       if (p2.launch?.fired) return p2.launch.pad.y < 0 ? "" : this.theme[0] + "   ·   Sprint and jump at the gold marks";
       if (this.secret && p2.y < -1 && u2 > 20.5 && u2 < 25 && x2 > 5.5) return this.theme[2] + "   ·   Follow the light";
+      const road = crossingHint(this, p2, u2, x2, touch2);
+      if (road) return road;
       if (this.alert) return warning(this);
       if (p2.parkour && u2 < 45) return skyHint(this, p2, u2);
       if (p2.y < -1 && u2 < 14.1) return this.theme[1] + "   ·   Hold " + (touch2 ? "Crouch" : "C or Left Ctrl");
@@ -19277,6 +19427,9 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     const k2 = speed * speed - P4.vx ** 2 - P4.vz ** 2, dot = dx * P4.vx + dz * P4.vz;
     return k2 > 1 ? (dot + Math.sqrt(dot * dot + k2 * (dx * dx + dz * dz))) / k2 : Math.hypot(dx, dz) / speed;
   }
+  function nearSplit(S3, z2) {
+    return Math.abs(S3.route.u(z2) - S3.route.crossingTraps.end) < 4.6;
+  }
   function approach(S3, z2, range) {
     let narrow = false, jump = false, bridge = false;
     for (const l2 of S3.lanes) {
@@ -19362,6 +19515,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const bridge = approach(S3, P4.z - 8, 10).bridge;
       const duration = (c3.ground ? 1.55 : 1.18) + (bridge ? 0.25 : 0);
       const forecast = P4.z + clamp(P4.vz, -9, 0) * (duration + 0.8);
+      if (nearSplit(S3, forecast)) return;
       const route = approach(S3, forecast, 3);
       let type = ["high", "standard", "low"][sequence % 3];
       if (route.jump) type = "low";
@@ -19378,7 +19532,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       c3.muzzle(0, 1, pattern, 1, TV);
       const flight = intercept(TV.x, TV.z, P4, speed);
       const route = approach(S3, P4.z + P4.vz * flight, 1.65);
-      if (P4.z - c3.z < 3 || flight < 0.4 || type !== "low" && route.jump || type === "standard" && route.narrow) return;
+      if (P4.z - c3.z < 3 || flight < 0.4 || nearSplit(S3, P4.z + P4.vz * flight) || type !== "low" && route.jump || type === "standard" && route.narrow) return;
       sequence++;
       c3.fired = t2;
       const aimX = P4.x + P4.vx * flight, aimZ = P4.z + P4.vz * flight;
@@ -23180,17 +23334,29 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       const b2 = S3.biome, G3 = S3.group, r2 = S3.r, i1 = s2.i0 + s2.n - 1, zm = -(s2.i0 + i1) / 2 * L2, skip = s2.n > 4 && (S3.d > 0.3 || r2() < 0.5) ? r2.int(2, s2.n - 3) : -1;
       s2.skip = skip;
       if (b2 === "jungle") {
-        const parts = skip < 0 ? [[-0.9, s2.n + 0.9 - 1]] : [[-0.9, skip - 0.62], [skip + 0.62, s2.n - 1 + 0.9]];
+        const parts = skip < 0 ? [[-0.9, s2.n - 0.1]] : [[-0.9, skip - 0.62], [skip + 0.62, s2.n - 0.1]];
         for (const [a2, e2] of parts) {
-          const len = (e2 - a2) * L2, g2 = A2.trunkBridge(len);
+          const z0 = -(s2.i0 + a2) * L2, z1 = -(s2.i0 + e2) * L2;
+          const g2 = A2.trunkBridge(z0 - z1), m2 = mk(g2, MAT.log), q2 = grp(m2);
           S3.own.push(g2);
-          const m2 = mk(g2, MAT.log), q2 = grp(m2);
           m2.rotation.z = Math.PI / 2;
           q2.rotation.y = Math.PI / 2;
-          q2.position.set(s2.x, -1, -(s2.i0 + (a2 + e2) / 2) * L2);
+          q2.position.set(s2.x, -1, (z0 + z1) / 2);
           G3.add(q2);
-          const bx = { x: s2.x, z: q2.position.z, hw: 1, hd: len / 2, top: 0 };
+          const bx = { x: s2.x, z: q2.position.z, hw: 1.18, hd: (z0 - z1) / 2, top: 0 };
           s2.lanes.forEach((l2) => l2.boxes.push(bx));
+        }
+        if (skip >= 0) {
+          const edge = -(s2.i0 + skip - 0.62) * L2, far = -(s2.i0 + skip + 0.62) * L2;
+          const mark = new three_module_min_exports.MeshBasicMaterial({ color: 16760421 });
+          const stripe = new three_module_min_exports.BoxGeometry(1.52, 0.042, 0.078);
+          S3.own.push(mark, stripe);
+          for (const z2 of [edge + 0.16, edge + 0.39, far - 0.16]) {
+            const band = mk(stripe, mark, false);
+            band.position.set(s2.x, 0.052, z2);
+            G3.add(band);
+          }
+          S3.logGap = { x: s2.x, edge, far };
         }
       } else s2.lanes.forEach((l2, k2) => {
         if (k2 === skip) return;
@@ -23922,12 +24088,28 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       this.arms();
     }
     reset(sec) {
-      Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, launch: null, support: null, parkour: false, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 });
+      Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, slide: 0, slideView: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, support: null, parkour: false, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 });
       this.y = sec.floor(0, sec.z0, 9)?.y ?? 0;
       this.hands.visible = true;
     }
     get height() {
-      return this.crouched ? 1.04 : 1.84;
+      return this.slide > 0 ? 0.8 : this.crouched ? 1.04 : 1.84;
+    }
+    posture(dt2, inp2, route, forward) {
+      const duck = !!inp2.crouch;
+      const sprint = inp2.sprint && forward > 0.35 && (!this.winded || this.parkour);
+      this.slideReady = Math.max(0, this.slideReady - dt2);
+      this.slideBuffer = duck && !this.duckHeld && sprint ? 0.18 : Math.max(0, this.slideBuffer - dt2);
+      this.duckHeld = duck;
+      this.slide = Math.max(0, this.slide - dt2);
+      if (!this.ground || this.climb || this.buffer > 0 || forward < -0.15) this.slide = 0;
+      else if (this.slideBuffer > 0 && !this.slideReady && sprint && !this.launch && Math.hypot(this.vx, this.vz) > 6.25) {
+        this.slide = 0.56;
+        this.slideBuffer = 0;
+        this.slideReady = 0.94;
+        this.snd.slide();
+      }
+      this.crouched = duck || this.slide > 0 || route.ceiling(this.x, this.z, this.y) < this.y + 1.84;
     }
     get dist() {
       return Math.max(0, Math.round(-this.best));
@@ -23985,7 +24167,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       }
       const dx = c3 * r2 - s2 * f2, dz = -s2 * r2 - c3 * f2, mv = Math.min(1, m2);
       const route = sec.route;
-      this.crouched = !!inp2.crouch || route.ceiling(this.x, this.z, this.y) < this.y + 1.84;
+      this.posture(dt2, inp2, route, f2);
       route.begin(this, t2, dt2);
       if (this.parkour && (!route.has(this.z) || this.y < route.high - 1.18 || route.u(this.z) > route.last + 0.24 || route.u(this.z) < 10.4)) this.parkour = false;
       const upper = this.parkour;
@@ -24019,10 +24201,12 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
         this.x += this.support.dx;
         this.y += this.support.dy;
       }
-      const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f2 < -0.1 ? 0.72 : 1)) * mv * (this.wet > 0 ? 0.62 : 1) * (this.crouched ? 0.68 : 1), k2 = upper ? this.ground ? 16 : 8.6 : this.ground ? mv > 0.05 ? 11 : 13 : 3.4;
+      const sliding = this.slide > 0;
+      const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f2 < -0.1 ? 0.72 : 1)) * mv * (this.wet > 0 ? 0.62 : 1) * (this.crouched ? 0.68 : 1), k2 = sliding ? 3.6 : upper ? this.ground ? 16 : 8.6 : this.ground ? mv > 0.05 ? 11 : 13 : 3.4;
       const current = inSpan && sec.biome === "sunken" ? 0.72 * Math.sin(2.3 * t2 + route.phase) : 0;
-      this.vx = damp(this.vx, dx * sp + current, k2, dt2);
-      this.vz = damp(this.vz, dz * sp, k2, dt2);
+      const pace = sliding ? Math.hypot(this.vx, this.vz) * 0.94 : sp;
+      this.vx = damp(this.vx, dx * pace + current, k2, dt2);
+      this.vz = damp(this.vz, dz * pace, k2, dt2);
       if (!this.ground) this.cx *= Math.exp(-dt2 * (upper ? 4 : 0.9));
       route.thrust(this, dt2, dx, -dz);
       const ox = this.x, oz = this.z;
@@ -24123,10 +24307,11 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
         }
       }
       if (this.parkour && (this.y < route.high - 1.18 || route.u(this.z) > route.last + 0.24)) this.parkour = false;
+      if (!this.ground) this.slide = 0;
       this.hurt(t2, sec, laserZ);
       const v4 = Math.hypot(this.vx, this.vz);
       this.amt = damp(this.amt, this.ground ? clamp(v4 / RUN, 0, 1.25) : 0, 9, dt2);
-      if (this.ground && v4 > 0.6) {
+      if (this.ground && !this.slide && v4 > 0.6) {
         this.ph += v4 * dt2 / lerp(1.62, 2.35, clamp((v4 - RUN) / (SPRINT - RUN))) * Math.PI;
         const n2 = Math.floor(this.ph / Math.PI);
         if (n2 !== this.lastStep) {
@@ -24191,9 +24376,10 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
       this.eo *= Math.exp(-dt2 * 13);
       this.back = damp(this.back, look2.behind ? 1 : 0, 15, dt2);
       const a2 = this.amt * mo2 * (1 + 0.35 * this.run), p2 = this.ph;
-      this.crouchView = damp(this.crouchView, this.crouched ? 0.8 : 0, 19, dt2);
+      this.slideView = damp(this.slideView, this.slide > 0 ? 1 : 0, 13, dt2);
+      this.crouchView = damp(this.crouchView, this.slide > 0 ? 1.08 : this.crouched ? 0.8 : 0, 19, dt2);
       this.skyView = damp(this.skyView, this.parkour ? 0.19 : 0, 6, dt2);
-      let rx = look2.pitch - this.skyView * mo2 + this.dip * 0.07 * mo2, ry = look2.yaw + this.back * Math.PI * 0.97, rz = -this.lean * 0.016 * mo2 + Math.cos(p2) * 55e-4 * a2;
+      let rx = look2.pitch - this.skyView * mo2 + this.dip * 0.07 * mo2, ry = look2.yaw + this.back * Math.PI * 0.97, rz = (this.slideView * 0.038 - this.lean * 0.016) * mo2 + Math.cos(p2) * 55e-4 * a2;
       const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p2) * 0.026 * a2, by = -Math.abs(Math.sin(p2)) * 0.052 * a2 + 0.026 * a2;
       let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * 0.115 * mo2 + 8e-3 * Math.sin(t2 * 1.7) + (this.winded && !this.parkour ? 0.016 * Math.sin(t2 * 9) : 0), ez = this.z - sy * bx;
       if (this.on && this.on.o && !this.on.tile) rz += this.on.o.rotation.z * 0.45 * mo2;
@@ -24241,7 +24427,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     pose(dt2, t2, rx) {
       const H3 = this.hands;
       H3.visible = !this.dead || /void|fell|drown/.test(this.dead);
-      H3.position.y = clamp(-rx * 0.1, -0.07, 0.07) - this.dip * 0.022 - this.back * 0.3;
+      H3.position.y = -0.055 * this.slideView + clamp(-rx * 0.1, -0.07, 0.07) - this.dip * 0.022 - this.back * 0.3;
       H3.rotation.x = clamp(-rx * 0.24, -0.2, 0.2);
       const inAir = !this.ground && !this.climb && !this.dead ? 1 : 0;
       this.fl = damp(this.fl || 0, this.fell || /void|fell/.test(this.dead || "") ? 1 : 0, 7, dt2);
@@ -24311,7 +24497,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     }
   } };
   var opt = Object.assign({ q: "auto", sens: 1, fov: 66, snd: true, mot: !matchMedia("(prefers-reduced-motion:reduce)").matches, world: "jungle" }, store.get("opt", {}));
-  var WHY = { skyStrike: "Knocked from the heights", crossfire: "Caught in crossfire", crushedBelow: "Buried alive", blades: "Cut apart", sweepRoute: "Cut down", surge: "Overtaken", ambush: "Caught below", drown: { jungle: "The water keeps you", desert: "Swallowed", ocean: "Lost at sea" }, swept: "Carried off", void: "It lets you fall", fell: "You fell", laser: "Unmade", boulder: "Crushed", wheel: "Broken on the wheel", mine: "Crushed", ray: "Taken", ram: "Impaled", axe: "Cleaved", anchor: "Crushed", worm: "Devoured", eel: "Devoured", lightning: "Struck down", plasma: "Burned hollow", geyser: "Burned hollow", spores: "You breathed it in", sword: "Cleaved", hand: "Swatted", tentacle: "Crushed", arrow: "Pierced", roller: "Crushed", column: "Crushed" };
+  var WHY = { roadGuard: "Caught in the crush", skyStrike: "Knocked from the heights", crossfire: "Caught in crossfire", crushedBelow: "Buried alive", blades: "Cut apart", sweepRoute: "Cut down", surge: "Overtaken", ambush: "Caught below", drown: { jungle: "The water keeps you", desert: "Swallowed", ocean: "Lost at sea" }, swept: "Carried off", void: "It lets you fall", fell: "You fell", laser: "Unmade", boulder: "Crushed", wheel: "Broken on the wheel", mine: "Crushed", ray: "Taken", ram: "Impaled", axe: "Cleaved", anchor: "Crushed", worm: "Devoured", eel: "Devoured", lightning: "Struck down", plasma: "Burned hollow", geyser: "Burned hollow", spores: "You breathed it in", sword: "Cleaved", hand: "Swatted", tentacle: "Crushed", arrow: "Pierced", roller: "Crushed", column: "Crushed" };
   var Q6 = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: 0.35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: 0.7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
   var renderer;
   var post;
@@ -25008,7 +25194,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     });
   }
   function worlds() {
-    $2("keys").innerHTML = controls.concat([[touch ? "Hold Crouch" : "C or Left Ctrl", "Duck under low obstacles"]]).map(([a2, b2]) => `<b>${a2}</b><span>${b2}</span>`).join("");
+    $2("keys").innerHTML = controls.concat([[touch ? "Hold Crouch" : "C or Left Ctrl", "Duck. Press while sprinting to slide"]]).map(([a2, b2]) => `<b>${a2}</b><span>${b2}</span>`).join("");
     $2("worlds").innerHTML = ORDER.map((k2) => `<button id="w-${k2}" data-k="${k2}" aria-pressed="${k2 === opt.world}">${NAMES[k2]}</button>`).join("");
   }
   $2("worlds").onclick = (e2) => {
@@ -25322,7 +25508,7 @@ float li(float d,float w){ float f=fwidth(d)+1e-5; return smoothstep(w+f,max(w-f
     },
     put(o2) {
       const g2 = player, z2 = o2.z ?? lerp(cur.z0, cur.z1, o2.k || 0);
-      Object.assign(g2, { dead: null, x: o2.x || 0, z: z2, best: Math.min(g2.best, z2), y: o2.y ?? (cur.floor(o2.x || 0, z2, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o2.y === void 0, on: null, climb: null, support: null, parkour: false, launch: null, fell: false });
+      Object.assign(g2, { dead: null, x: o2.x || 0, z: z2, best: Math.min(g2.best, z2), y: o2.y ?? (cur.floor(o2.x || 0, z2, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o2.y === void 0, on: null, climb: null, support: null, parkour: false, slide: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, fell: false });
       laser.on = true;
       laser.z = z2 + (o2.gap || 24);
       look.yaw = o2.yaw || 0;

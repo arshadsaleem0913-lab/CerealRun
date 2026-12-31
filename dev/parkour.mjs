@@ -20,7 +20,7 @@ let passes=0;
 for(const b of ORDER){
   for(let seed=1;seed<=Number(process.argv[2]||24);seed++){
     const d=[0,.6,1.2,1.8,2.2,2.2][seed%6],loop=seed%6===5?2:0;
-    for(const mode of ['upperL','upperR','lower','shortcut']){
+    for(const mode of ['middle','upperL','upperR','lower','shortcut','miss','fall']){
       const s=make(b,seed,d,loop),r=s.route;
       if(mode==='shortcut'&&!r.secret)continue;
       const out=runTrial(s,p,mode,.133*seed,1/[40,60,90][seed%3],false);

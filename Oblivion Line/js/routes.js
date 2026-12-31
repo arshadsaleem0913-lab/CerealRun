@@ -4,6 +4,7 @@ import { THREE, L, clamp, lerp, smooth, rng } from './core.js';
 import { fx } from './fx.js';
 import { planSky, moveSky, skyHint } from './parkour.js';
 import { planAttacks, updateAttacks, encounterHit, warning } from './encounters.js';
+import { planCrossingTraps, moveCrossingTraps, crossingHit, crossingHint } from './crossingTraps.js';
 import { dressCrossing } from './routeArt.js';
 
 export const themes = {
@@ -81,11 +82,12 @@ class Crossing {
     planAttacks(this,random);
     if(this.secret)pad(7.05,26,bottom);
     this.traps.push({kind:this.theme[3],x:4.22,u:19.6,y:bottom});
-    // The middle stays wide. The first obstacle can be jumped or flanked,
-    // the swinging beam can be crouched under. Both have clear run-outs.
-    this.box(-5.7,5.7,16.5,17.25,.78,.78,'hurdle');
+    // A continuous first hurdle closes the old straight run along either wall.
+    this.box(-13.5,13.5,16.5,17.25,.72,.72,'hurdle');
     this.traps.push({kind:'sweep',x:0,u:30,y:0,side:0});
-    this.box(-8,1.5,37.6,38.35,.77,.77,'hurdle');
+    this.box(-13.5,1.5,37.6,38.35,.75,.75,'hurdle');
+    this.box(5.25,13.5,37.6,38.35,.75,.75,'hurdle');
+    planCrossingTraps(this,random);
   }
   build(S){this.section=S; dressCrossing(this,S);}
   // Keep weapons, moving supports, light and collision on the same clock.
@@ -122,6 +124,7 @@ class Crossing {
     }
     moveSky(this,t,p,u);
     updateAttacks(this,t,p,u,x);
+    moveCrossingTraps(this,t,p,u,x);
     for(const pad of this.pads){
       const close=p && Math.abs(p.y-pad.y)<1.5 && u>pad.u-9 && u<pad.u+1 && Math.abs(x-pad.x)<5;
       if(close && !pad.near)this.sound('routeHint',pad.x,pad.u);
@@ -187,7 +190,7 @@ class Crossing {
       if(Math.abs(a)>o.dx+.25 || Math.abs(b)>o.dz+.26 || y>=o.top || y+height<=o.low || o.top-o.low<.08)continue;
       return o.kind==='sweep'?'sweepRoute':'routeTrap';
     }
-    return encounterHit(this,x,y,u,height);
+    return crossingHit(this,x,y,u,height) || encounterHit(this,x,y,u,height);
   }
   begin(p,t,dt){
     if(!this.has(p.z)){p.launch=null;return;}
@@ -237,9 +240,14 @@ class Crossing {
   }
   hint(p,touch){
     const u=this.u(p.z),x=p.x*this.sign;
+    const gap=this.section?.logGap;
+    if(!p.dead && gap && p.z>gap.edge && p.z<gap.edge+9 && Math.abs(p.x-gap.x)<3)
+      return 'Broken trunk   ·   Sprint and jump';
     if(p.dead || u< -this.lead-4 || u>this.length)return '';
     if(p.launch?.fired)return p.launch.pad.y<0?'':this.theme[0]+'   ·   Sprint and jump at the gold marks';
     if(this.secret && p.y< -1 && u>20.5 && u<25 && x>5.5)return this.theme[2]+'   ·   Follow the light';
+    const road=crossingHint(this,p,u,x,touch);
+    if(road)return road;
     if(this.alert)return warning(this);
     if(p.parkour && u<45)return skyHint(this,p,u);
     if(p.y< -1 && u<14.1)return this.theme[1]+'   ·   Hold '+(touch?'Crouch':'C or Left Ctrl');

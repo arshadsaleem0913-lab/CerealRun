@@ -57,5 +57,30 @@ try{
   }
   assert(peaks[0]>.45&&peaks[1]>peaks[0]+.4);
   console.log('Upper touch tap / hold peaks',peaks);
+  await page.evaluate(()=>{
+    const g=GAME;
+    g.snap({b:'heaven',seed:5});
+    const r=g.cur.route;
+    g.put({x:9.25*r.sign,z:r.origin-r.last+9.42,y:r.high});
+    g.p.ground=true;
+    g.step(1/60);
+  });
+  const running={id:1,x:82,y:205};
+  await touch('touchStart',{...running,y:304});
+  await touch('touchMove',running);
+  await page.evaluate(()=>{for(let j=0;j<29;j++)GAME.step(1/60);});
+  await touch('touchStart',running,{id:2,x:rects[3].x+37,y:rects[3].y+37});
+  const slide=await page.evaluate(()=>{
+    const g=GAME,p=g.p,r=g.cur.route;
+    let passed=false;
+    for(let j=0;j<22;j++){
+      g.step(1/60);
+      if(p.slide>0 && p.height<.9 && Math.abs(r.u(p.z)-r.last+1.24)<.23)passed=true;
+    }
+    return {passed,dead:p.dead,st:p.st,speed:-p.vz};
+  });
+  console.log('Sprint stick with crouch',slide);
+  assert(slide.passed && !slide.dead && slide.speed>10);
+  await touch('touchCancel');
   assert.equal(errors.length,0);
 }finally{await browser.close()}

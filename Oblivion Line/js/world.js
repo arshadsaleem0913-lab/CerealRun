@@ -166,7 +166,31 @@ function move(S, l, lib, gap) { const r = S.r, G = S.group, b = S.biome, traffic
 // ---------- traps that span several lanes
 const SET = {
   gauntlet(S, s, sc) { const b = S.biome, G = S.group, r = S.r, i1 = s.i0 + s.n - 1, zm = -(s.i0 + i1) / 2 * L, skip = s.n > 4 && (S.d > .3 || r() < .5) ? r.int(2, s.n - 3) : -1; s.skip = skip;
-    if (b === 'jungle') { const parts = skip < 0 ? [[-.9, s.n + .9 - 1]] : [[-.9, skip - .62], [skip + .62, s.n - 1 + .9]]; for (const [a, e] of parts) { const len = (e - a) * L, g = A.trunkBridge(len); S.own.push(g); const m = mk(g, MAT.log), q = grp(m); m.rotation.z = Math.PI / 2; q.rotation.y = Math.PI / 2; q.position.set(s.x, -1.0, -(s.i0 + (a + e) / 2) * L); G.add(q); const bx = { x: s.x, z: q.position.z, hw: 1.0, hd: len / 2, top: .0 }; s.lanes.forEach(l => l.boxes.push(bx)); } }
+    if (b === 'jungle') {
+      const parts=skip<0?[[-.9,s.n-.1]]:[[-.9,skip-.62],[skip+.62,s.n-.1]];
+      for(const [a,e] of parts){
+        const z0=-(s.i0+a)*L, z1=-(s.i0+e)*L;
+        const g=A.trunkBridge(z0-z1), m=mk(g,MAT.log), q=grp(m);
+        S.own.push(g);
+        m.rotation.z=Math.PI/2;
+        q.rotation.y=Math.PI/2;
+        q.position.set(s.x,-1,(z0+z1)/2);
+        G.add(q);
+        const bx={x:s.x,z:q.position.z,hw:1.18,hd:(z0-z1)/2,top:0};
+        s.lanes.forEach(l=>l.boxes.push(bx));
+      }
+      if(skip>=0){
+        const edge=-(s.i0+skip-.62)*L, far=-(s.i0+skip+.62)*L;
+        const mark=new THREE.MeshBasicMaterial({color:0xffbe65});
+        const stripe=new THREE.BoxGeometry(1.52,.042,.078);
+        S.own.push(mark,stripe);
+        for(const z of [edge+.16,edge+.39,far-.16]){
+          const band=mk(stripe,mark,false);
+          band.position.set(s.x,.052,z);G.add(band);
+        }
+        S.logGap={x:s.x,edge,far};
+      }
+    }
     else s.lanes.forEach((l, k) => { if (k === skip) return; const m = S.def?.span ? S.def.span(S, l, r) : mk(r.pick(A.bridge), b === 'desert' ? MAT.carvedV : b === 'ocean' ? MAT.seaRockV : MAT.voidV); m.position.set(s.x, 0, l.z); G.add(m); l.boxes.push({ x: s.x, z: l.z, hw: 1.18, hd: L / 2 + .03, top: 0 }); });
     s.blades = []; const PV = 46; s.lanes.forEach((l, k) => { if (k === skip || k === 0 && s.n > 4) return; const g = new THREE.Group(), kind = S.def?.blade ? S.def.blade.kind : b === 'jungle' ? 'ram' : b === 'ocean' ? 'anchor' : 'axe'; let len = 0, hw = 1.9;
       if (S.def?.blade) { const q = S.def.blade.make(S, g, r); len = q.len; hw = q.hw; } else if (kind === 'axe') { const a = grp(mk(A.axe.iron, MAT.ironV), ...(b === 'space' ? [mk(A.axe.edge, MAT.runeB ??= M({ color: 0, emissive: 0x6a7cff, emissiveIntensity: 7 }), false)] : [])); a.scale.setScalar(1.12); g.add(a); len = 4.2; hw = 2.35; } else if (kind === 'anchor') { const a = mk(MDL.anchor, MAT.anchorM); a.position.y = 2.75; g.add(a); len = 6.2; hw = 2.6; } else { const a = grp(mk(A.ram, MAT.trunk), mk(A.ramSpikes, MAT.iron)); a.position.y = 1.1; a.scale.setScalar(1.25); g.add(a); len = 1.9; hw = 2.0; }

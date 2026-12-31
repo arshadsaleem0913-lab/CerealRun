@@ -142,6 +142,12 @@ function intercept(x, z, P, speed) {
   return k > 1 ? (dot + Math.sqrt(dot * dot + k * (dx * dx + dz * dz))) / k : Math.hypot(dx, dz) / speed;
 }
 
+// The final pair offers opposite height dodges. Reserve the takeoff and
+// landing window even when the runner changes pace during a charge.
+function nearSplit(S,z){
+  return Math.abs(S.route.u(z)-S.route.crossingTraps.end)<4.6;
+}
+
 function approach(S, z, range) {
   let narrow = false, jump = false, bridge = false;
   for (const l of S.lanes) {
@@ -205,6 +211,7 @@ function casters(S, list) {
     const bridge = approach(S, P.z - 8, 10).bridge;
     const duration = (c.ground ? 1.55 : 1.18) + (bridge ? .25 : 0);
     const forecast = P.z + clamp(P.vz, -9, 0) * (duration + .8);
+    if(nearSplit(S,forecast))return;
     const route = approach(S, forecast, 3.0);
     let type = ['high', 'standard', 'low'][sequence % 3];
     if (route.jump) type = 'low';
@@ -224,7 +231,7 @@ function casters(S, list) {
     const route = approach(S, P.z + P.vz * flight, 1.65);
     // A sprint can put the crossing on a missing span after the tell begins.
     // Abort a conflicting cast instead of changing its colour or height.
-    if (P.z - c.z < 3 || flight < .40 || (type !== 'low' && route.jump) ||
+    if (P.z - c.z < 3 || flight < .40 || nearSplit(S,P.z+P.vz*flight) || (type !== 'low' && route.jump) ||
         (type === 'standard' && route.narrow)) return;
     sequence++;
     c.fired = t;

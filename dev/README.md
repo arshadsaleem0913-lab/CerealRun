@@ -10,6 +10,12 @@ Sprint and jump near the paired gold arrows. Press early to buffer a jump or hol
 
 Hold **C** or **Left Ctrl** to duck. On a touchscreen, hold **Crouch** while moving the stick. Watch for low ribs, wall shots and incoming objects underground. High blue strips indicate a duck and low red strips call for a jump. Direction cues point toward safe lanes. Blue markers lead to the return ramp. Some tunnels also have a gold lift under a shaft of daylight. This shortcut bypasses the final tunnel hazard. A missed lift still leaves the normal return open.
 
+### Sliding and the road
+
+Press crouch once at sprint speed for a 0.56 s slide. It uses existing momentum. Releasing the key lets you stand when the slide ends. Holding it keeps you crouched. Jumping cancels the slide, and a press up to 0.18 s before landing can start one on touchdown. Low hazards still hit you. Stamina follows the rules of your current route.
+
+At the road exit, steer between the moving pillars and pick a side. Blue downward arrows mark the slide or duck lane, and red upward arrows mark the jump lane. The same blue cue appears on the final high landing. Look for amber bands on broken tree bridges in The Drowned Wood.
+
 ## Crimson Ascent
 
 | Incoming charm | Response |
@@ -37,12 +43,14 @@ Run the following from this directory with Chrome installed. Browser tests use a
 
 - `node live.mjs` opens the default menu and starts a run using the normal animation loop.
 - `node check.mjs` exercises vertical dodges, movement, stamina, laser deaths, bell collisions, stereo sound, 36 layout and difficulty combinations, and the other worlds.
-- `node touch.mjs` checks multitouch, cancellation and orientation changes and tap versus hold jump heights.
+- `node touch.mjs` checks multitouch, cancellation and orientation changes and tap versus hold jump heights. It also slides under an overhead bar with a sprinting joystick.
 - `node replay.mjs` plays the inputs in `run-*.json` through the bundled game's simulation from spawn to the next world. Each run starts at simulation time zero. The recorded inputs use a 25 ms tick.
 - `node offline-crossings.mjs` runs the branch tests against the standalone HTML. It starts at the approach, plays inputs through the crossing, and verifies the return to the road. It saves detailed results in `crossings.json`.
 - `node keys.mjs` uses discrete keyboard events for both high lines on four Bone Waste layouts in Chrome.
+- `node road.mjs` checks the outer edges of the road, moving pillars, fatal bar contacts, slide speed and jump cancellation.
+- `node wood-bridge.mjs` compares the rendered trunk bounds with their support, samples across each log and jumps the breaks at three tick rates with moving rams.
 - `node movement.mjs` tests depleted stamina, buffered and late jumps, air reversal, moving platforms, disappearing spans, falls and laser contact.
-- `node parkour.mjs 100` runs the alternate routes over 100 seeds per world with the generated collision data. It checks the tells, damage and evasions for each new attack. This test skips rendering and unrelated actors.
+- `node parkour.mjs 100` runs all three routes and recovery cases over 100 seeds per world with the generated collision data. It checks the tells, damage and evasions for each new attack. This test skips rendering and unrelated actors.
 - `node route-perf.mjs` counts draw calls and triangles and times the crossing simulation at three viewpoints.
 - `node full-runs.mjs` checks the recorded middle path in the source simulation.
 - `node trials.mjs` exercises the same route inputs in a renderless copy for development.

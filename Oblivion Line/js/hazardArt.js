@@ -13,6 +13,45 @@ export function armEncounters(r,kit){
     m.position.copy(c).multiply(m.scale).negate();
     return m;
   }
+  // A row of moving sentinels and a two-height exit. The matching world
+  // props are framed by the edges of the actual crushing faces.
+  const idol={jungle:'stump',desert:'skull',ocean:'crate',space:'spireA',
+    heaven:'arhat',sunken:'coralA',loom:'needleeye',grid:'sentry'}[world];
+  for(const o of r.crossingTraps.traps){
+    const g=o.body=group(o.x,o.y,o.u), w=o.x1-o.x0;
+    if(o.kind==='guard'){
+      mesh(g,cube,dark,0,0,-.18,w,2.91,.4);
+      prop(g,idol,world==='desert'?pale:deck,w*.92,2.82,.77);
+      for(const sign of [-1,1]){
+        mesh(g,cube,red,sign*(w/2-.05),0,.15,.082,2.96,.32);
+        mesh(g,cube,glow,0,sign*1.41,.22,w,.078,.42);
+      }
+      continue;
+    }
+    const high=o.kind==='high', edge=high?blue:red;
+    mesh(g,cube,dark,0,0,0,w,.96,.47);
+    mesh(g,cube,edge,0,high?-.39:.39,.24,w,.19,.08);
+    for(const sign of [-1,1]){
+      mesh(g,cube,glow,sign*(w*.5-.083),0,0,.12,1,.54);
+      // The inlaid chevrons on the face and approach agree. Down for
+      // ducking and up for jumping. Keep the landing's gold marks visible.
+      const tilt=(high?1:-1)*sign;
+      mesh(g,cube,edge,sign*.23,0,.27,.56,.095,.045).rotation.z=tilt*.6;
+      for(const dist of [2.4,3.32]){
+        box(edge,o.x+sign*.37,o.y+.024,o.u-dist,.91,.032,.069,0,tilt*.62);
+      }
+    }
+    if(world==='grid'||world==='loom'){
+      mesh(g,cube,glow,0,high?.31:-.31,.24,w,.065,.045);
+    }else{
+      const shell=mesh(g,drum,world==='desert'?pale:metal,0,0,.01,.36,w,.254);
+      shell.rotation.z=Math.PI/2;
+    }
+  }
+  for(const x of [-3.16,-9.48])for(const side of [-1,1]){
+    for(let i=0;i<3;i++)box(gold,x+side*.34,.027,r.crossingTraps.gate-2.9+i*.94,
+      .87,.033,.068,0,-side*.65);
+  }
   for(const o of r.attacks){
     const k=o.kind, high=o.action==='Duck', mat=high?blue:red;
     const g=o.body=group(o.x,o.y,o.u);
@@ -126,6 +165,12 @@ export function armEncounters(r,kit){
   }
   return (t,p)=>{
     const u=p?r.u(p.z):0;
+    for(const o of r.crossingTraps.traps){
+      const g=o.body;
+      g.visible=u>o.u-58 && u<o.u+19;
+      g.position.set(o.x+o.dx,(o.low+o.top)/2,-o.u);
+      if(o.kind!=='guard')g.scale.y=o.top-o.low;
+    }
     for(const o of r.attacks){
       const g=o.body,m=o.marker;
       const near=Math.abs(u-o.u)<39 && (!p || (o.sky?p.y>1:p.y<0));

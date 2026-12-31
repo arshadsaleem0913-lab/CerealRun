@@ -20,18 +20,26 @@ The table counts successful automated crossings in offline Chrome. Each run bega
 
 Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 final runs cleared at the first starting phase. Each high route had to visit both intermediate platforms and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
 
-Average crossing times were 7.25 s above, 9.81 s through the shortcut, 11.72 s on the road and 12.25 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
+Average crossing times were 7.30 s above, 9.55 s through the shortcut, 11.59 s on the road and 11.92 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
 
 Separate full-length runs went from spawn through the exit gate in each world using the middle path on seed 5. The player crossed moving platforms, hazards and the new stretch under normal stamina, one-hit death and laser rules. The Crimson Ascent run encountered all three charm heights.
 
 ## Parkour and hazards
 
-- A separate simulation used all eight worlds, seeds 1–100, difficulty values from 0 to 2.2, 40/60/90 Hz steps, and selected later-loop combinations. It cleared 2,720 of 2,720 alternate routes using the player movement code. This excludes rendering and unrelated enemies. Each of the seven platform sequences appeared. All 27 new attack variants were checked for advance warning, a hit, an escape and separation from the road.
+- A separate simulation used all eight worlds, seeds 1–100, difficulty values from 0 to 2.2, 40/60/90 Hz steps, and selected later-loop combinations. It cleared 5,120 of 5,120 crossings, including upper, tunnel, shortcut, middle, missed launch and fall cases, using the player movement code. This excludes rendering and unrelated enemies. Each of the seven platform sequences appeared. All 27 new attack variants were checked for advance warning, a hit, an escape and separation from the road.
 - Held jumps peaked at 1.12 m and taps at 0.61 m on a level Bone Waste landing. The player could sprint while winded, jump late or buffer a jump, reverse direction in flight, ride moving supports, fall through a fading span and resume normal stamina after leaving the high route.
 - Discrete keyboard events in the standalone game cleared both high lines in The Bone Waste on seeds 3, 5, 8 and 11 at difficulty 1.8. The controller adjusted its steering every 100 ms.
-- Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 344, 289 and 282 draw calls on approach, above and below. The original build counted 382, 306 and 280 at the same three views. Triangle counts rose by less than 0.5% per view. Median times for the route update and collision queries were 5.7, 3.2 and 2.8 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
+- Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 362, 335 and 328 draw calls on approach, above and below. The previous parkour build counted 344, 289 and 282 at the same three views. The additional hazards increased triangle counts by less than 1% in these views. Median times for the route update and collision queries were 6.7, 7.3 and 5.4 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
+
+## Main floor, slides and log bridges
+
+- All 64 high-route crossing runs used a slide. All eight discrete keyboard runs slid beneath the high bar. The touch test also cleared it using the sprint stick and Crouch button in Chrome emulation.
+- Negative tests in each world ran straight into the moving pillars and the overhead sweeps, attempted a slide through the low bar and tried to run past the first barricade at five positions. The first barricade blocked every attempt. The pillars, standing hits and low-bar contacts were lethal. A slide passed under the high bars and a jump interrupted a slide.
+- In The Drowned Wood an early measurement found a 12 m collision box with 22.87 m of rendered bark. The correction keeps each cross-section perpendicular to the length axis, then adds the bend. Tests compared actual transformed mesh bounds to the walkable surfaces and checked 12,960 support points on 15 broken bridges and five intact ones. All 45 jumps across the deliberate gaps cleared with the rams moving, trying different start times at 40, 60 and 90 Hz.
 
 ## Failures during development
+
+The original straight crossing replay ran into a moving pillar. The new recordings steer through an opening. One of the first 216 offline runs with these hazards died to a charm while jumping the low side of the exit. The Crimson Ascent now reserves a short window around that choice when scheduling a shot. The rerun cleared every case without retries.
 
 Three of the first 216 crossings failed. The runner stood up inside two laser grids and a moving ceiling. The warning now lasts to the back edge of a moving hazard, and the runner crouches until clear. One full Black Tide replay drowned after a change to momentum on late jumps. The new carry behaviour now applies only to elevated supports.
 

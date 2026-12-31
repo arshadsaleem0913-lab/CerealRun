@@ -152,7 +152,16 @@ export function buildAssets() {
   { const f = []; for (let i = 0; i < 3; i++) f.push(at(cbox(.95, .02, .30, 0, 0, .19, .004), 2.2, 0, 0, i * 2.094, 0, 0)); A.arrow = merge([cyl(.075, .075, 5.4, 8, 0, 0, 0, 0, 0, Math.PI / 2), at(new THREE.ConeGeometry(.26, 1.0, 4), -3.0, 0, 0, 0, 0, Math.PI / 2, 1, 1, .45), cyl(.12, .12, .3, 8, -2.45, 0, 0, 0, 0, Math.PI / 2), ...f]); }
   A.bridge = [MDL.bridgeA, MDL.bridgeB, MDL.bridgeC];
   {
-    const tr = loft((t, p) => p.set(Math.sin(t * 5) * .10, (t - .5) * 1, 0), (t, a) => (1.32 + .07 * Math.sin(a * 5) + .05 * fbm(t * 9, Math.cos(a) * 2, Math.sin(a) * 2)), 60, 34); A.trunkBridge = len => { const g = tr.clone(); g.scale(1, len, 1); return displace(g, v => { if (v.x > .98) v.x = .98 + (v.x - .98) * .22; }); }; }
+    // Extrude perpendicular rings first. Bending a one-metre centreline
+    // before scaling tilted the rings into the gap and stretched each end.
+    const tr = loft((t,p)=>p.set(0,t-.5,0),
+      (t,a)=>1.32+.07*Math.sin(a*5)+.05*fbm(t*9,Math.cos(a)*2,Math.sin(a)*2),60,34);
+    A.trunkBridge = len => displace(tr.clone(),v=>{
+      v.x+=Math.sin((v.y+.5)*5)*.10;
+      if(v.x>.91)v.x=1+(v.x-1)*.095;
+      v.y*=len;
+    });
+  }
   { const leg = a => at(loft((t, p) => p.set(.12 + .34 * t * t, 1.0 - t * 1.0, 0), t => .035 + .012 * t, 12, 7), 0, 0, 0, 0, a, 0); A.brazier = asset([{ geo: merge([at(new THREE.LatheGeometry([[.02, .82], [.16, .84], [.34, 1.0], [.43, 1.22], [.47, 1.24], [.46, 1.28], [.38, 1.22], [.28, 1.05], [.0, .98]].map(p => new THREE.Vector2(...p)), 22)), leg(0), leg(2.1), leg(4.2), at(new THREE.TorusGeometry(.24, .02, 6, 20), 0, .42, 0, Math.PI / 2), ...[0, 1, 2, 3, 4, 5].map(i => at(new THREE.ConeGeometry(.03, .22, 5), Math.cos(i * 1.047) * .46, 1.36, Math.sin(i * 1.047) * .46))]), mat: MAT.iron }, { geo: at(new THREE.SphereGeometry(.36, 14, 6, 0, 6.3, 0, 1.3), 0, 1.05, 0, 0, 0, 0, 1, .6, 1), mat: MAT.coal }]); }
   { const r = rng(77), g = []; A.candlePts = []; for (let i = 0; i < 13; i++) { const a = r() * 6.3, d = .12 + r() * .55, h = r.range(.10, .46), x = Math.cos(a) * d, z = Math.sin(a) * d; g.push(cyl(.035, .045, h, 8, x, h / 2, z)); if (i < 8) A.candlePts.push([x, h, z]); } A.candles = asset([{ geo: merge(g), mat: MAT.wax }], { maxDist: 60 }); }
   A.graves = [MDL.graveA, MDL.graveB, MDL.graveC];

@@ -5,10 +5,10 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
   const startX=sky||fall?(name==='upperL'||fall?-10:10):tunnel?r.entry:name==='miss'? -7.64:0;
   s.pl=p;p.reset(s);
   p.z=r.start-.46;p.x=startX*mirrored;p.best=p.z;
-  let t=delay,laser=p.z+18,frame=0,low=false,high=false,rejoined=false,lowest=0,max=0,wind=0,last=-1;
+  let t=delay,laser=p.z+18,frame=0,low=false,high=false,rejoined=false,lowest=0,max=0,wind=0;
   const course=r.courses.find(c=>c.side===(startX<0?-1:1));
   const kinds=[],visited=new Set();
-  let jumps=0,stamina=null,drain=false,spring=false,exited=false,leftAt=null;
+  let slides=0,jumps=0,stamina=null,drain=false,spring=false,exited=false,leftAt=null;
   if(log)console.log(course.name,course.steps.map(b=>[b.kind,b.home,b.a,b.b,b.y]),r.attacks.map(a=>a.kind));
   s.update(t,0,p.z,true);
   while(!p.dead && r.u(p.z)<r.length-.12 && frame*dt<22.5){
@@ -46,6 +46,21 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
       jump=(u>13.87&&u<14.23 || u>35.53&&u<35.9) && p.ground;
       duck=u>26.5 && u<33;
     }
+    if((sky||fall) && p.parkour && u>r.last-4.9 && u<r.last-.35)duck=true;
+    if(name==='miss'||fall){
+      if(name==='miss' && u>14 && u<14.6 && p.ground)jump=true;
+      if(u>35.55 && u<36.1 && p.ground)jump=true;
+      if(u>34)target=-9.49;
+    }
+    if(name==='middle'){
+      const gate=r.crossingTraps;
+      if(u>37.4)target=-3.22;
+      if(u>gate.gate+1){
+        const high=(target<gate.split)===gate.leftHigh;
+        if(high && u>gate.end-3.6 && u<gate.end+.95)duck=true;
+        if(!high && u>gate.end-1.85 && u<gate.end-1.2 && p.ground)jump=true;
+      }
+    }
     if(s.warning?.eta<=.48 && p.y>-.6 && p.y<2){
       if(s.warning.type==='high')duck=true;
       if(s.warning.type==='low' && s.warning.eta<.32 && p.ground)jump=true;
@@ -55,11 +70,13 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     if(jump){p.jump();jumps++;}
     const input={f:1,r:right,hold:true,sprint,crouch:duck};
 
+    const previousSlide=p.slide;
     t+=dt;
     if(full)s.update(t,dt,p.z);
     else {r.update(t,dt,p);s.afterMotion?.(t,dt,p.z,false);}
     p.update(dt,t,s,laser,input,0);
     laser-=dt*(2.7+Math.min(2.3,p.dist*.0032));
+    if(p.slide>0 && !previousSlide)slides++;
     frame++;
     lowest=Math.min(lowest,p.y);max=Math.max(max,p.y);
     if(p.y<-3.9 && p.ground)low=true;
@@ -80,5 +97,5 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
   }
   const traversed=!sky || (course.steps.every(b=>visited.has(b)) && leftAt>=r.last-.4);
   const ok=traversed && !drain && (!high || exited) && !p.dead && frame*dt<22.5 && rejoined && low===tunnel && high===(sky||shortcut||fall) && !!wind===high;
-  return {ok,name,kinds,leftAt,drain,spring,jumps,pattern:sky?course.name:null,attacks:r.attacks.map(a=>a.kind),dead:p.dead,frame,u:+r.u(p.z).toFixed(2),x:+(p.x*mirrored).toFixed(2),y:+p.y.toFixed(2),rejoined,lowest,max,high,low,wind,time:+(t-delay).toFixed(2)};
+  return {ok,name,kinds,leftAt,drain,spring,jumps,slides,pattern:sky?course.name:null,attacks:r.attacks.map(a=>a.kind),dead:p.dead,frame,u:+r.u(p.z).toFixed(2),x:+(p.x*mirrored).toFixed(2),y:+p.y.toFixed(2),rejoined,lowest,max,high,low,wind,time:+(t-delay).toFixed(2)};
 }

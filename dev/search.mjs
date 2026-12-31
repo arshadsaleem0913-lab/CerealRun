@@ -17,7 +17,7 @@ function search(seed,width=16){
         opts.push([1,0,1,1,0],[1,-1,1,1,0],[1,1,1,1,0],[1,0,0,1,0]);
       }
       const u=s.route.u(f.sample.p.z);
-      if((u>20 && u<34) || f.sample.warning?.type==='high' || f.sample.shots.some(a=>a.type==='high')){
+      if((u>20 && u<34) || (u>48 && u<s.route.length-7) || f.sample.warning?.type==='high' || f.sample.shots.some(a=>a.type==='high')){
         opts.push([1,0,1,0,1],[1,0,0,0,1],[1,-1,1,0,1],[1,1,1,0,1]);
       }
       for(const move of opts){
@@ -32,8 +32,9 @@ function search(seed,width=16){
         const close=bridge && p.z<span[0]+10 && p.z>span[1];
         const middle=u>-s.route.lead-4 && u<s.route.length-4;
         if(middle && (p.launch || p.y>2.4))continue;
+        const line=middle && u>35 && u<s.route.length-9 ? -3.2*s.route.sign : 0;
         const score=-p.z-Math.max(0,-p.y)*4+(p.ground?.4:0)+p.st*.018+(p.winded?-1:0)
-          -Math.abs(p.x-(close?bridge.x:0))*(close?.75:middle?.7:.078)+(p.climb?.42:0);
+          -Math.abs(p.x-(close?bridge.x:line))*(close?.75:middle?.7:.078)+(p.climb?.42:0);
         const key=[Math.round(p.x/.85),Math.round(-p.z/1.4),p.ground?0:p.vy>0?1:2].join('/');
         if((bucket.get(key)?.score??-Infinity)>=score)continue;
         bucket.set(key,{sample:save(),score,moves:f.moves.concat(Array(period).fill(move))});

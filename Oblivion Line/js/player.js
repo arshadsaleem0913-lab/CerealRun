@@ -8,8 +8,27 @@ const puff = sec => DUST[sec.biome] || sec.def.dust;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export class Player {
   constructor(camera, sound) { this.cam = camera; this.snd = sound; this.motion = 1; this.arms(); }
-  reset(sec) { Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, launch: null, support: null, parkour: false, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 }); this.y = sec.floor(0, sec.z0, 9)?.y ?? 0; this.hands.visible = true; }
-  get height() { return this.crouched ? 1.04 : 1.84; }
+  reset(sec) { Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, slide: 0, slideView: 0, slideReady: 0, slideBuffer: 0, duckHeld: false, launch: null, support: null, parkour: false, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 }); this.y = sec.floor(0, sec.z0, 9)?.y ?? 0; this.hands.visible = true; }
+  get height() { return this.slide>0 ? .80 : this.crouched ? 1.04 : 1.84; }
+  posture(dt,inp,route,forward) {
+    // A fresh press while sprinting spends existing momentum. A press just
+    // before touchdown is buffered, but holding crouch never chains slides.
+    const duck=!!inp.crouch;
+    const sprint=inp.sprint && forward>.35 && (!this.winded || this.parkour);
+    this.slideReady=Math.max(0,this.slideReady-dt);
+    this.slideBuffer=duck && !this.duckHeld && sprint ? .18 : Math.max(0,this.slideBuffer-dt);
+    this.duckHeld=duck;
+    this.slide=Math.max(0,this.slide-dt);
+    if(!this.ground || this.climb || this.buffer>0 || forward<-.15)this.slide=0;
+    else if(this.slideBuffer>0 && !this.slideReady && sprint && !this.launch &&
+            Math.hypot(this.vx,this.vz)>6.25){
+      this.slide=.56;
+      this.slideBuffer=0;
+      this.slideReady=.94;
+      this.snd.slide();
+    }
+    this.crouched=duck || this.slide>0 || route.ceiling(this.x,this.z,this.y)<this.y+1.84;
+  }
   get dist() { return Math.max(0, Math.round(-this.best)); }
   jump() { this.buffer = this.parkour ? .17 : .14; }
   leave() { if (this.on) { this.cx = clamp((this.on.dx || 0) / Math.max(this.dt, .001), -12, 12) * .8; this.on.on = false; this.on = null; } else if(this.support) this.cx=clamp(this.support.dx/Math.max(.001,this.dt),-2.5,2.5);
@@ -26,7 +45,7 @@ export class Player {
     const ph = sec.def?.phys, low = sec.biome === 'space', g = ph ? ph.g : low ? 12.5 : 19.5, vj = ph ? ph.j : low ? 6.0 : 6.75, c = Math.cos(yaw), s = Math.sin(yaw); let f = inp.f, r = inp.r; const m = Math.hypot(f, r); if (m > 1) { f /= m; r /= m; }
     const dx = c * r - s * f, dz = -s * r - c * f, mv = Math.min(1, m);
     const route = sec.route;
-    this.crouched = !!inp.crouch || route.ceiling(this.x,this.z,this.y) < this.y + 1.84;
+    this.posture(dt,inp,route,f);
     route.begin(this,t,dt);
     // A launch must actually land. Hold the ordinary stamina account,
     // including any winded state, for just the elevated traversal.
@@ -48,10 +67,12 @@ export class Player {
       this.x+=this.support.dx;
       this.y+=this.support.dy;
     }
-    const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f < -.1 ? .72 : 1)) * mv * (this.wet > 0 ? .62 : 1) * (this.crouched ? .68 : 1), k = upper ? (this.ground?16:8.6) : this.ground ? (mv > .05 ? 11 : 13) : 3.4;
+    const sliding=this.slide>0;
+    const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f < -.1 ? .72 : 1)) * mv * (this.wet > 0 ? .62 : 1) * (this.crouched ? .68 : 1), k = sliding ? 3.6 : upper ? (this.ground?16:8.6) : this.ground ? (mv > .05 ? 11 : 13) : 3.4;
     const current=inSpan && sec.biome==='sunken' ? .72*Math.sin(2.3*t+route.phase) : 0;
-    this.vx = damp(this.vx, dx * sp+current, k, dt);
-    this.vz = damp(this.vz, dz * sp, k, dt);
+    const pace=sliding?Math.hypot(this.vx,this.vz)*.94:sp;
+    this.vx = damp(this.vx, dx * pace+current, k, dt);
+    this.vz = damp(this.vz, dz * pace, k, dt);
     if (!this.ground) this.cx *= Math.exp(-dt * (upper?4:.9));
     route.thrust(this,dt,dx,-dz);
     const ox = this.x, oz = this.z; this.bumped = 0; this.x += (this.vx + this.cx) * dt; this.z += this.vz * dt; if (this.z > sec.z0 + 7) this.z = sec.z0 + 7; sec.push(this, .34, this.y, ox, oz); if (this.bumped) { const q = 1 / Math.max(dt, .001); this.vx = lerp(this.vx, clamp((this.x - ox) * q - this.cx, -10, 10), .6); this.vz = lerp(this.vz, clamp((this.z - oz) * q, -10, 10), .6); }
@@ -83,9 +104,10 @@ export class Player {
       if (!this.ground && this.vy < 2.2 && !route.has(this.z)) { const hv = Math.hypot(this.vx, this.vz), hx = mv > .1 ? dx / m * Math.max(1, m) : this.vx / (hv || 1), hz = mv > .1 ? dz / m * Math.max(1, m) : this.vz / (hv || 1), hl = Math.hypot(hx, hz) || 1; if (mv > .1 || hv > 2) for (const d of [.42, .74]) { const qx = this.x + hx / hl * d, qz = this.z + hz / hl * d, fl = sec.floor(qx, qz, this.y + 1.12, .04); if (fl && fl.y > this.y + .10 && fl.y > sec.liquid(qx, qz, t) - .2) { const tx = qx + hx / hl * .30, tz = qz + hz / hl * .30; this.climb = { t: 0, T: .15 + .19 * (fl.y - this.y), x: this.x, y: this.y, z: this.z, tx, ty: fl.y, tz, b: fl.b, ox: fl.b ? tx - fl.b.x : 0, h: fl.y - this.y, hx: hx / hl, hz: hz / hl }; this.st = Math.max(0, this.st - 5); this.rest = 0; this.snd.climb(); break; } } }
     }
     if(this.parkour && (this.y<route.high-1.18 || route.u(this.z)>route.last+.24))this.parkour=false;
+    if(!this.ground)this.slide=0;
     this.hurt(t, sec, laserZ);
     // footsteps
-    const v = Math.hypot(this.vx, this.vz); this.amt = damp(this.amt, this.ground ? clamp(v / RUN, 0, 1.25) : 0, 9, dt); if (this.ground && v > .6) { this.ph += v * dt / lerp(1.62, 2.35, clamp((v - RUN) / (SPRINT - RUN))) * Math.PI; const n = Math.floor(this.ph / Math.PI); if (n !== this.lastStep) { this.lastStep = n; this.snd.step(sec.biome, this.kind(sec), this.run); if (this.run > .5 && sec.biome !== 'space') dust(this.x, this.y, this.z + .1, puff(sec), .12); if (this.wet > 0) splash(this.x, sec.med + .02, this.z, .2); } }
+    const v = Math.hypot(this.vx, this.vz); this.amt = damp(this.amt, this.ground ? clamp(v / RUN, 0, 1.25) : 0, 9, dt); if (this.ground && !this.slide && v > .6) { this.ph += v * dt / lerp(1.62, 2.35, clamp((v - RUN) / (SPRINT - RUN))) * Math.PI; const n = Math.floor(this.ph / Math.PI); if (n !== this.lastStep) { this.lastStep = n; this.snd.step(sec.biome, this.kind(sec), this.run); if (this.run > .5 && sec.biome !== 'space') dust(this.x, this.y, this.z + .1, puff(sec), .12); if (this.wet > 0) splash(this.x, sec.med + .02, this.z, .2); } }
     this.lean = damp(this.lean, clamp((this.vx * c - this.vz * s) / RUN, -1, 1), 7, dt); this.best = Math.min(this.best, this.z);
   }
   kind(sec) { const b = this.on; return b ? (b.lane?.type || 'stone') : sec.biome === 'ocean' ? 'planks' : 'ground'; }
@@ -96,9 +118,10 @@ export class Player {
   }
   camera(dt, t, sec, look) {
     const c = this.cam, mo = this.motion; this.dipV += (-this.dip * 210 - this.dipV * 17) * dt; this.dip = clamp(this.dip + this.dipV * dt, -.9, .6); this.eo *= Math.exp(-dt * 13); this.back = damp(this.back, look.behind ? 1 : 0, 15, dt); const a = this.amt * mo * (1 + .35 * this.run), p = this.ph;
-    this.crouchView = damp(this.crouchView, this.crouched ? .80 : 0, 19, dt);
+    this.slideView=damp(this.slideView,this.slide>0?1:0,13,dt);
+    this.crouchView = damp(this.crouchView, this.slide>0?1.08:this.crouched?.80:0, 19, dt);
     this.skyView=damp(this.skyView,this.parkour?.19:0,6,dt);
-    let rx = look.pitch - this.skyView*mo + this.dip * .07 * mo, ry = look.yaw + this.back * Math.PI * .97, rz = -this.lean * .016 * mo + Math.cos(p) * .0055 * a; const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p) * .026 * a, by = -Math.abs(Math.sin(p)) * .052 * a + .026 * a; let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * .115 * mo + .008 * Math.sin(t * 1.7) + (this.winded && !this.parkour ? .016 * Math.sin(t * 9) : 0), ez = this.z - sy * bx;
+    let rx = look.pitch - this.skyView*mo + this.dip * .07 * mo, ry = look.yaw + this.back * Math.PI * .97, rz = (this.slideView*.038-this.lean*.016) * mo + Math.cos(p) * .0055 * a; const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p) * .026 * a, by = -Math.abs(Math.sin(p)) * .052 * a + .026 * a; let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * .115 * mo + .008 * Math.sin(t * 1.7) + (this.winded && !this.parkour ? .016 * Math.sin(t * 9) : 0), ez = this.z - sy * bx;
     if (this.on && this.on.o && !this.on.tile) rz += this.on.o.rotation.z * .45 * mo; if (!this.ground && !this.climb) { rx += clamp(this.vy * .0052, -.10, .035) * mo; } if (this.climb) { const k = this.climb.t / this.climb.T; rx -= Math.sin(k * Math.PI) * .13 * mo; rz += Math.sin(k * Math.PI) * .035 * mo; }
     const s = this.shake * mo; if (s > .001) { rx += s * .010 * (Math.sin(t * 47) + .5 * Math.sin(t * 83)); ry += s * .008 * Math.sin(t * 53 + 1); rz += s * .011 * Math.sin(t * 41 + 2); ey += s * .012 * Math.sin(t * 61); } if (this.fell) this.roll = damp(this.roll, .22, 1.4, dt); rz += this.roll * (this.dead ? 0 : 1);
     if (this.dead) { const q = this.deadT, e = 1 - Math.exp(-q * 3); if (this.dead === 'drown' || this.dead === 'swept') { const lv = Math.max(-40, sec.liquid(this.x, this.z, t)); ey = lerp(ey, lv + (sec.biome === 'desert' ? .13 : -.38 - q * .3), e); rx += .34 * e; rz += .14 * Math.sin(q * 1.4); } else if (this.dead === 'void' || this.dead === 'fell') { ey -= q * 15; rz += q * .7 + this.roll; rx -= q * .22; } else if (this.dead !== 'laser') { const f = Math.min(1, q * 2.4), g = f * f; ey = lerp(ey, this.y + .30, g); rz += 1.2 * g * this.hitDir; rx += .30 * g; ex += .8 * e * this.hitDir; } }
@@ -106,7 +129,7 @@ export class Player {
     c.position.set(ex, ey, ez); c.rotation.set(clamp(rx, -1.5, 1.5), ry, rz, 'YXZ'); this.pose(dt, t, rx);
   }
   pose(dt, t, rx) { // arms pump against the legs, spread in the air, and catch the edge when you climb
-    const H = this.hands; H.visible = !this.dead || /void|fell|drown/.test(this.dead); H.position.y = clamp(-rx * .10, -.07, .07) - this.dip * .022 - this.back * .3; H.rotation.x = clamp(-rx * .24, -.2, .2); const inAir = !this.ground && !this.climb && !this.dead ? 1 : 0; this.fl = damp(this.fl || 0, this.fell || /void|fell/.test(this.dead || '') ? 1 : 0, 7, dt); this.airA = damp(this.airA || 0, inAir, 9, dt); this.reach = damp(this.reach, this.climb ? 1 : 0, 20, dt);
+    const H = this.hands; H.visible = !this.dead || /void|fell|drown/.test(this.dead); H.position.y = -.055*this.slideView + clamp(-rx * .10, -.07, .07) - this.dip * .022 - this.back * .3; H.rotation.x = clamp(-rx * .24, -.2, .2); const inAir = !this.ground && !this.climb && !this.dead ? 1 : 0; this.fl = damp(this.fl || 0, this.fell || /void|fell/.test(this.dead || '') ? 1 : 0, 7, dt); this.airA = damp(this.airA || 0, inAir, 9, dt); this.reach = damp(this.reach, this.climb ? 1 : 0, 20, dt);
     const a = this.amt, rn = this.run, ai = this.airA, re = this.reach, fl = this.fl, ck = this.climb ? this.climb.t / this.climb.T : 1; for (const [o, d] of [[this.armL, -1], [this.armR, 1]]) {
       const q = Math.sin(this.ph + (d > 0 ? Math.PI : 0)) * a, br = Math.sin(t * 1.6 + d * .6) * .004; let x = .225 - rn * .030 + ai * .055 + fl * .07, y = -.262 + a * .022 + q * (.030 + .034 * rn) + br + ai * .040 + rn * .018 + fl * (.13 + .04 * Math.sin(t * 15 + d)), z = -.43 - a * .02 - q * (.070 + .060 * rn) + ai * .03, px = .20 + q * (.20 + .22 * rn) + ai * .20 + rn * .16 + fl * .5, py = .16 + rn * .16 - ai * .22, pr = 1.02 - rn * .10 - ai * .45;
       const hy = lerp(-.075, -.33, smooth(.2, 1, ck)); x = lerp(x, .185, re); y = lerp(y, hy, re); z = lerp(z, -.54, re); px = lerp(px, lerp(.62, .30, ck), re); py = lerp(py, .12, re); pr = lerp(pr, .10, re); o.position.set(d * x, y, z); o.rotation.set(px, d * py, -d * pr, 'YXZ'); }

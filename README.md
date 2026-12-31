@@ -8,11 +8,17 @@ A first-person runner through eight worlds. Race the red laser, ride a gold lift
 
 Use **WASD** to move and the **mouse** to look. Hold **Shift** to sprint, **Space** to jump, or **C** or **Left Ctrl** to crouch. Press **P** or **Esc** to pause. Touch controls are also available.
 
+At sprint speed, tap **C** or **Left Ctrl** to slide. On touch, push the stick to sprint and tap **Crouch**. Hold to stay low as the slide ends. Jumping cancels a slide.
+
 ## At the crossing
 
 **Gold lifts** lead to two elevated parkour lines. When the stamina bar turns gold and shows ∞, hold sprint and aim for the next rim. Jump at the paired gold marks. Ride a spring straight through its glowing rings. If you miss, try to land back on the road.
 
+**On the road**, jump the first barricade, duck the sweep and watch for the opening in the second barricade. Follow the gold arrows through the moving pillars. At the split, jump over red or slide under blue. Both upper routes also have a blue overhead sweep on the last landing.
+
 **Blue openings** lead to the tunnels. Duck under the first lintel, then listen for a two-part warning. Watch the floor and the direction cue for incoming traps. The blue trail returns to the road. A gold lift under a skylight takes you to the final high landing.
+
+In The Drowned Wood, a pair of amber bands marks the broken end of a log bridge. Sprint and jump across to the single band.
 
 ## Project files
 
