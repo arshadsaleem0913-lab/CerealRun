@@ -18,7 +18,7 @@ try{
       await g.need(world); await g.need(next);
       g.snap({b:world,seed});
       const s=g.cur,p=g.p, events=new Set(), trace={seed};
-      let minGap=27, minSt=100, jump=0,duck=0;
+      let minGap=27, minSt=100, jump=0,duck=0,rideTicks=0,rideDistance=0;
       const eventsDown=new Set();
       function key(code,down){
         if (eventsDown.has(code)===!!down)return;
@@ -32,17 +32,24 @@ try{
           key('ShiftLeft',shift);key('KeyC',c);
           if(j){key('Space',false);key('Space',true);jump++;}
         }
-        const gap=g.step(.025);g.view(.025);g.hud(gap);
+        const z=p.z,gap=g.step(.025);g.view(.025);g.hud(gap);
+        if(p.riding){rideTicks++;rideDistance+=z-p.z;}
         if(s.warning)events.add(s.warning.type);
         if(p.crouched)duck++;
         minGap=Math.min(minGap,gap);minSt=Math.min(minSt,p.st);
       }
-      return {seed,from:world,next,world:g.cur.biome,dead:p.dead,distance:-p.z,gate:-s.gateZ,time:g.T,minGap,minSt,jump,duck,attacks:[...events]};
+      const bike=world==='grid'?{rideDistance,seconds:rideTicks*.025,dismounted:!p.riding,
+        waves:s.route.incoming.filter(q=>q.called).length}:undefined;
+      return {seed,from:world,next,world:g.cur.biome,dead:p.dead,distance:-p.z,gate:-s.gateZ,time:g.T,minGap,minSt,jump,duck,attacks:[...events],bike};
     },route);
     console.log(result);
     assert.equal(result.dead,null);
     assert.equal(result.world,result.next);
     assert(result.minGap>.9);
+    if(result.bike){
+      assert(result.bike.dismounted && result.bike.rideDistance>128 && result.bike.seconds>9.6);
+      assert.equal(result.bike.waves,6);
+    }
   }
   assert.equal(errors.length,0);
   console.log(runs.length,'complete offline section clears');

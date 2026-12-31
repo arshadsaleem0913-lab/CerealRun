@@ -37,14 +37,29 @@ export function planAttacks(r,random){
   const right=r.secret || random()<.56;
   const last=add(fin,37.85,right?6.96:4.04,ceiling.has(fin)?'Duck':right?'Left':'Right');
   last.side=right?1:-1;
-  r.pool={a:35,b:r.ramp-.1,y:floor-.25,side:last.side,enabled:!last.ceiling};
-  // Only the last broad landing can be attacked. The shaft and the
+  r.pool={a:35,b:r.ramp-r.extension-.1,y:floor-.25,side:last.side,enabled:!last.ceiling};
+  // Only a broad landing can be attacked. The shaft and the
   // inside half of the landing always have a clear line to the drop.
   if(random()<.42+level*.13){
     const side=random.sign();
     const kind=r.biome==='heaven' && random()<.5?'spirit':theme.sky;
     const a=add(kind,49.1,11.68*side,side>0?'Left':'Right',true);
     a.side=side;
+  }
+  if(r.extension){
+    // Start the next warning beyond the old pool. Alternate between
+    // lane changes and full-width fences before the new return ramp.
+    const step=r.extension/6;
+    for(let i=2;i<=6;i++){
+      const u=last.u+step*i;
+      if(i%2){
+        const high=(i===3)===right;
+        add('grid',u,5.5,high?'Duck':'Jump').width=6.5;
+      }else{
+        const side=i===4?last.side:-last.side;
+        add(i===4?'rotor':'wall',u,5.5+1.46*side,side>0?'Left':'Right').side=side;
+      }
+    }
   }
   // Keep the same random draws for the upper lane and road on old seeds.
   if(r.biome==='sunken'){
@@ -95,7 +110,7 @@ export function updateAttacks(r,t,p,u,x){
     }else if(o.strip){
       o.dx=o.width/2;o.dz=.34;
       const raised=rise*(1-smooth(1.56,1.86,a));
-      if(kind==='grid'){o.low+=1.3;o.top=o.low+1.8*raised;}
+      if(kind==='grid' && o.action==='Duck'){o.low+=1.3;o.top=o.low+1.8*raised;}
       else o.top=o.low+.66*raised;
       o.active=o.active && raised>.05;
     }else if(o.ceiling){

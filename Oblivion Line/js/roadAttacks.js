@@ -1,4 +1,4 @@
-// Two encounters on the exposed part of the crossing. All distances use
+// Encounters on the exposed part of the crossing. All distances use
 // the local road frame (+u is forwards, x is mirrored with the entrance).
 import {clamp,lerp,smooth} from './core.js';
 
@@ -12,10 +12,15 @@ const attacks={
   grid:   [['block','Data block','move'],['scan','Low blocks','jump']]
 };
 export function planRoadAttacks(r){
-  r.incoming=attacks[r.biome].map(([kind,name,action],i)=>({
-    kind,name,action,trigger:i?(r.biome==='grid'?21.7:18.85):4.72,side:(i?-1:1)*(r.phase<Math.PI?1:-1),
-    speed:10.6+r.level*.46,wind:r.biome==='grid'?.4:.46-.025*r.level,
-    travel:r.biome==='grid'?(i?.73:.8):(i?.83:.93),
+  const pair=attacks[r.biome],bike=r.biome==='grid';
+  // Four more passes on the long straight. Leave a full jump's recovery
+  // before the next impact, and end low so steering is free for the gate.
+  const sequence=bike?[...pair,...(r.phase<Math.PI?pair:[pair[1],pair[0]]),...pair]:pair;
+  r.incoming=sequence.map(([kind,name,action],i)=>({
+    kind,name,action,trigger:i===0?4.72:bike?21.7+(i-1)*r.extension/4:18.85,
+    side:(i%2?-1:1)*(r.phase<Math.PI?1:-1),
+    speed:10.6+r.level*.46,wind:bike?.4:.46-.025*r.level,
+    travel:bike?(action==='jump'?.73:.8):(i?.83:.93),
     start:null,locked:false,called:false,done:false,active:false,
     x:0,u:0,aimX:0,aimU:0,dir:0,eta:Infinity
   }));
@@ -42,7 +47,7 @@ export function updateRoadAttacks(r,t,dt,p,u,x){
       q.aimX=clamp(x+clamp(p.vx*r.sign*.14,-.8,.8),-13,13);
       q.aimU=u+(q.speed+clamp(-p.vz,0,r.bikeSpeed||9))*q.travel;
       // Prefer the wide bank. Never direct a dodge into the blue drop.
-      q.dir=x< -6 || (x>5.8 && x<9.45)?1:-1;
+      q.dir=q.trigger>34?(x<0?1:-1):x< -6 || (x>5.8 && x<9.45)?1:-1;
       if(age>=q.wind)q.locked=true;
     }
     const progress=clamp(age/q.wind);

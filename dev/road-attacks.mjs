@@ -18,7 +18,8 @@ for(const world of ORDER){
     assert.equal(new Section(world,0,1,5).route.incoming,undefined);
     continue;
   }
-  for(const hz of [40,60,90])for(const d of [0,1.2,2.2])for(const i of [0,1]){
+  const passes=new Section(world,0,0,5).route.incoming.length;
+  for(const hz of [40,60,90])for(const d of [0,1.2,2.2])for(let i=0;i<passes;i++){
     const dt=1/hz;
     for(const mode of ['sprint','run','winded'])for(const response of ['miss','prompt','react']){
       const s=new Section(world,0,d,131*hz+5),r=s.route,q=r.incoming[i];
@@ -26,6 +27,7 @@ for(const world of ORDER){
       const note=[world,d,hz,i,mode,response].join(' ');
       r.section=s;s.pl=p;p.reset(s);
       Object.assign(p,{z:r.origin-q.trigger,x:0,vz:sprint&&!winded?-9:-5.7,winded,st:winded?0:100});
+      if(r.bikeSpeed && i>0){p.riding=true;p.vz=-r.bikeSpeed;}
       let aim=null,signal=null,pressed=false;
       const events=new Set();
       for(let j=0;j<hz*3&&!p.dead;j++){
@@ -42,7 +44,7 @@ for(const world of ORDER){
           }
         }
         if(q.called)signal??=t;
-        const delay=response==='prompt'?0:i?.18:.31;
+        const delay=response==='prompt'?0:q.action==='move'?.31:.18;
         const act=response!=='miss'&&signal!==null&&t-signal>=delay;
         if(act && !pressed && q.action==='jump')p.jump();
         pressed||=act;
@@ -51,7 +53,7 @@ for(const world of ORDER){
         if(q.eta<-.22)break;
       }
       assert(signal!==null && signal>=.38,note+' missing windup');
-      assert(events.has(i?'routeShot':'roadDodge'),note+' missing action sound');
+      assert(events.has(q.action==='move'?'roadDodge':'routeShot'),note+' missing action sound');
       assert(events.has(['ocean','sunken'].includes(world)?'wakeRush':'routeAlarm'),note+' missing alert');
       if(response==='miss'){
         assert.equal(p.dead,causes[world],note);

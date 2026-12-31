@@ -3,7 +3,7 @@
 import {planSkulls,moveSkulls,skullHit} from './skullGate.js';
 
 export function planCrossingTraps(r,random){
-  const gate=46.8+random.range(-.45,.45);
+  const gate=46.8+r.extension+random.range(-.45,.45);
   const end=r.length-random.range(8.6,9.6);
   const offset=random.range(-.23,.23);
   const split=random.pick([-4.43,-2.04]);
@@ -74,7 +74,7 @@ export function crossingHint(r,p,u,x,touch){
   }
   if(p.y<-.1 || p.y>2.2 || p.parkour)return '';
   if(r.bikeSpeed){
-    if(x<2.2 && u>34.6 && u<c.gate+.48)return 'Steer between the blocks';
+    if(x<2.2 && u>34.6+r.extension && u<c.gate+.48)return 'Steer between the blocks';
     if(x<2.2 && u>c.gate+.48 && u<c.end+.5 && x>-8.3)return 'Jump the red barrier';
     return '';
   }

@@ -11,11 +11,28 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
   let slides=0,jumps=0,stamina=null,drain=false,spring=false,exited=false,leftAt=null;
   if(log)console.log(course.name,course.steps.map(b=>[b.kind,b.home,b.a,b.b,b.y]),r.attacks.map(a=>a.kind));
   s.update(t,0,p.z,true);
-  while(!p.dead && r.u(p.z)<r.length-.12 && frame*dt<22.5){
+  const limit=22.5+r.extension/5;
+  while(!p.dead && r.u(p.z)<r.length-.12 && frame*dt<limit){
     const u=r.u(p.z),x=p.x*mirrored;
     let target=startX,duck=false,jump=false,sprint=frame*dt<4.4 || sky;
     let hold=true;
-    if(tunnel && r.trench){
+    const onSpan=sky || (shortcut && r.extension && high);
+    if(onSpan || fall){
+      if(fall && u>16)target=-8.6;
+      if(onSpan && high && !exited){
+        sprint=true;
+        const current=p.support;
+        const i=course.steps.indexOf(current);
+        const next=course.steps.find(b=>!visited.has(b) && b.b>u);
+        const takeoff=i>=0 && i<course.steps.length-1 && u>current.b-1.7;
+        jump=takeoff && current.kind!=='spring';
+        const aim=takeoff?course.steps[i+1]:current?.shortcut?course.steps[3]:current||next||course.steps.at(-1);
+        target=aim.x;
+        if(current?.shortcut && u<aim.a)target=7.15;
+        if(u>40+r.extension || (r.extension && u>40 && u<54 && !current?.shortcut))
+          target=Math.sign(startX)*9.37;
+      }
+    }else if(tunnel && r.trench){
       hold=false;
       if(p.swimming){
         const wave=r.trench.find(o=>o.start===null||o.u>u-1.68);
@@ -41,24 +58,22 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
         duck=duck || (fin.ceiling && u>32.9 && u<Math.max(39.5,fin.cu+fin.dz+.42));
       }
       if(shortcut && u>30)target=7.15;
-    }else if(sky || fall){
-      if(fall && u>16)target=-8.6;
-      if(sky && high && !exited){
-        const current=p.support;
-        const i=course.steps.findIndex(b=>b===current);
-        const next=course.steps.find(b=>!visited.has(b));
-        const takeoff=i>=0 && i<3 && u>current.b-1.7;
-        jump=takeoff && current.kind!=='spring';
-        const aim=i===3?current:(takeoff?course.steps[i+1]:current||next||course.steps.at(-1));
-        target=aim.x;
-        if(u>40)target=Math.sign(startX)*9.37;
+      if(!shortcut && r.extension && u>r.pool.b){
+        for(const a of r.attacks){
+          if(a.sky || a.u<=fin.u || u<a.u-10.8)continue;
+          if(a.side)target=5.5-a.side*1.88;
+          else if(u>a.u-2.1 && u<a.u+.91){
+            if(a.action==='Jump')jump=p.ground && u<a.u;
+            else duck=true;
+          }
+        }
       }
     }else if(name==='miss'){
       if(u>4)target=-9.6;
     }else if(name==='middle'){
       jump=!r.bikeSpeed && u>35.53&&u<35.9 && p.ground;
     }
-    if((sky||fall) && p.parkour && u>r.last-4.9 && u<r.last-.35)duck=true;
+    if((onSpan||fall) && p.parkour && u>r.last-4.9 && u<r.last-.35)duck=true;
     if(name==='miss'||fall){
       if(!r.bikeSpeed && u>35.55 && u<36.1 && p.ground)jump=true;
       if(u>34)target=-9.49;
@@ -78,12 +93,12 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
       jump=false;
       duck=!!r.bloomCue?.locked && r.bloomCue.eta<.26;
     }
-    if(r.incoming && (name==='middle'||name==='miss')){
-      const [rush,pass]=r.incoming;
-      if(rush.called && rush.u>u-3.2)target=rush.aimX+rush.dir*3.32;
-      if(pass.called && pass.u>u-2.95){
-        if(pass.action==='duck')duck=true;
-        if(pass.action==='jump' && pass.eta>0 && p.ground)jump=true;
+    if(r.incoming && (name==='middle'||name==='miss'||fall)){
+      for(const q of r.incoming){
+        if(!q.called || q.u<=u-(q.action==='move'?3.2:2.95))continue;
+        if(q.action==='move')target=q.aimX+q.dir*3.32;
+        if(q.action==='duck')duck=true;
+        if(q.action==='jump' && q.eta>0 && p.ground)jump=true;
       }
     }
     const skull=r.skullCue;
@@ -126,6 +141,6 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     s.events.length=0;
   }
   const traversed=!sky || (course.steps.every(b=>visited.has(b)) && leftAt>=r.last-.4);
-  const ok=traversed && !drain && (!high || exited) && !p.dead && frame*dt<22.5 && rejoined && low===tunnel && high===(sky||shortcut||fall) && !!wind===high;
+  const ok=traversed && !drain && (!high || exited) && !p.dead && frame*dt<limit && rejoined && low===tunnel && high===(sky||shortcut||fall) && !!wind===high;
   return {ok,name,kinds,leftAt,drain,spring,jumps,slides,pattern:sky?course.name:null,attacks:r.attacks.map(a=>a.kind),dead:p.dead,frame,u:+r.u(p.z).toFixed(2),x:+(p.x*mirrored).toFixed(2),y:+p.y.toFixed(2),rejoined,lowest,max,high,low,wind,time:+(t-delay).toFixed(2)};
 }

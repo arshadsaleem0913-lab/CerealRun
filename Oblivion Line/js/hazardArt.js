@@ -123,7 +123,7 @@ export function armEncounters(r,kit){
       }
     }else if(o.strip){
       if(k==='grid'){
-        for(let i=-2;i<=2;i++)mesh(g,cube,blue,0,i*.22,0,o.width,.065,.22);
+        for(let i=-2;i<=2;i++)mesh(g,cube,mat,0,i*.22,0,o.width,.065,.22);
       }else{
         const n=Math.ceil(o.width/.4);
         for(let j=0;j<n;j++){

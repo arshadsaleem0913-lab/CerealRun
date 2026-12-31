@@ -35,11 +35,13 @@ export function dressCrossing(r,S){
   const cube=own(new T.BoxGeometry()), ball=own(new T.SphereGeometry(1,12,8));
   const drum=own(new T.CylinderGeometry(1,1,1,16)), tip=own(new T.CylinderGeometry(.06,1,1,9));
   const ring=own(new T.TorusGeometry(1,.037,6,36)), gem=own(new T.OctahedronGeometry(1));
-  const batches=new Map();
+  const batches=new Map(), buried=[];
+  let underRoad=false;
   function put(geo,mat,x,y,u,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){
     const key=geo.id+'/'+mat.id;
-    if(!batches.has(key))batches.set(key,{geo,mat,list:[]});
-    batches.get(key).list.push(m4(x,y,-u,rx,ry,rz,sx,sy,sz));
+    if(!batches.has(key))batches.set(key,{geo,mat,list:[],interior:[]});
+    const batch=batches.get(key);
+    (underRoad?batch.interior:batch.list).push(m4(x,y,-u,rx,ry,rz,sx,sy,sz));
   }
   const box=(mat,...args)=>put(cube,mat,...args);
   const model=(id,mat,...a)=>put(FAR[id]||MDL[id],mat,...a);
@@ -123,9 +125,13 @@ export function dressCrossing(r,S){
       for(let c=a+.07;c<b.b;c+=spacing)box(dark,x,y+.003,c,w,.007,.024);
       if(kind==='landing')for(const s of [-1,1])box(gold,x+s*(w/2-.13),y+.014,u,.055,.025,len);
     }
-    if(kind==='landing' && a<20){
+    if(kind==='landing' && b.b<r.last && !b.shortcut){
       for(const sign of [-1,1])for(let j=0;j<2;j++)
         line(gold,[x+.51*sign,y+.022,b.b-1.86-j*.56],[x,y+.022,b.b-1.29-j*.56],.041);
+    }
+    if(b.shortcut && r.extension){
+      for(const s of [-1,1])for(let j=0;j<3;j++)
+        line(gold,[6.56+j*.54+s*.39,y+.024,47+j*1.5-s*.39],[7.12+j*.54,y+.024,47.56+j*1.5],.042);
     }
     if(kind==='hurdle'||kind==='lintel'){
       const low=y-b.h;
@@ -168,7 +174,11 @@ export function dressCrossing(r,S){
     }
   }
   // Lamps at the ribs catch the colour of real stationary lights from the game.
+  // A full-width slab covers the long stretch from the last shaft to the
+  // return ramp. Keep the ribs nearest either opening in the regular batch.
+  const cover=r.extension && r.blocks.find(b=>b.kind==='road' && b.b-b.a>r.extension);
   for(let i=1;i<r.ramp;i+=3.65){
+    underRoad=cover && i>cover.a+2 && i<cover.b-2;
     for(const side of [-1,1]){
       const x=5.5+side*3.14;
       box(dark,x,-2.6,i,.23,3.86,.33);
@@ -190,9 +200,10 @@ export function dressCrossing(r,S){
       }else if(world==='ocean')model('rope',pale,x,-4.46,i+.45,.72);
     }
   }
+  underRoad=false;
   const swimArt=r.trench && dressTrench(r,{mesh,group,own,box,ball,tip,ring,gold,blue});
   if(!r.trench)for(let i=0;i<r.ramp;i+=2.1){
-    box(blue,i>28 && r.pool.enabled && r.pool.side<0?8.09:2.89,-4.485,i,.054,.03,1.41);
+    box(blue,i>28 && (!r.extension || i<r.pool.b) && r.pool.enabled && r.pool.side<0?8.09:2.89,-4.485,i,.054,.03,1.41);
     if(i>25 && !r.pool.enabled)box(blue,3.89,-4.484,i,.046,.032,1.36);
   }
   const pool=mesh(root,cube,magma,5.5+1.4*r.pool.side,-4.5,-(r.pool.a+r.pool.b)/2,3.7,.25,r.pool.b-r.pool.a);
@@ -250,9 +261,9 @@ export function dressCrossing(r,S){
         for(let a=11;a<end;a+=1.8)box(signal,edge,base-.31,a,.09,.19,1.22);
       }
     }
-    for(let i=0;i<4;i++){
-      box(deck,side*13.62,-1.06,12+i*10,.72,4,1);
-      lamp(side*13.62,1.12,12+i*10);
+    for(let a=12;a<=42+r.extension;a+=10){
+      box(deck,side*13.62,-1.06,a,.72,4,1);
+      lamp(side*13.62,1.12,a);
     }
   }
   for(const pad of r.pads){
@@ -319,9 +330,14 @@ export function dressCrossing(r,S){
     o.tell=mesh(root,ring,red,o.x,-4.465,-o.u,1.19,.73,.9);
     o.tell.rotation.x=-Math.PI/2;
   }
-  for(const {geo,mat,list} of batches.values()){
-    const o=new T.InstancedMesh(geo,mat,list.length);
+  for(const {geo,mat,list,interior} of batches.values()){
+    const o=new T.InstancedMesh(geo,mat,list.length+interior.length);
     list.forEach((m,i)=>o.setMatrixAt(i,m));
+    if(interior.length){
+      interior.forEach((m,i)=>o.setMatrixAt(i+list.length,m));
+      o.computeBoundingSphere();
+      buried.push({o,visible:list.length,all:o.count});
+    }
     o.receiveShadow=true; o.castShadow=mat===wall||mat===deck||mat===pale;
     root.add(o);
   }
@@ -329,7 +345,13 @@ export function dressCrossing(r,S){
     root.visible=!p || (r.u(p.z)>-110 && r.u(p.z)<r.length+65);
     if(!root.visible)return;
     const near=p && r.u(p.z)>-30 && r.u(p.z)<r.length+4;
-    if(world==='grid')signal.emissiveIntensity=1.95+.85*Math.sin(t*14)+.5*Math.sin(t*31.3);
+    if(world==='grid'){
+      signal.emissiveIntensity=1.95+.85*Math.sin(t*14)+.5*Math.sin(t*31.3);
+      // Both the camera and the hidden instances project inside the same
+      // slab, even looking backwards. Skip them without extra draw calls.
+      const above=cover && p && p.y>=0 && !p.dead && r.u(p.z)>cover.a+1 && r.u(p.z)<cover.b-1;
+      for(const b of buried)b.o.count=above?b.visible:b.all;
+    }
     pool.position.y=r.pool.y-.125;
     swimArt?.(t,dt,p);
     animateAttacks(t,p,dt);

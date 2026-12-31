@@ -1,6 +1,6 @@
 # Vertical routes in Oblivion Line
 
-Open **Oblivion Line.html** in a WebGL 2 browser. No server or internet connection is required. The crossing adds 21 or 22 lanes to each world, with a clear approach and return. The original 36 lanes remain in order. A gold lift leads up, a blue opening leads below, and the middle remains open. Only some tunnels have a second lift.
+Open **Oblivion Line.html** in a WebGL 2 browser. No server or internet connection is required. The crossing adds 41 or 42 lanes to The Dead Signal and 21 or 22 to each other world, with a clear approach and return. The original 36 lanes remain in order. A gold lift leads up, a blue opening leads below, and the middle remains open. Only some tunnels have a second lift.
 
 ## Verified runs
 
@@ -18,9 +18,9 @@ The table counts successful automated crossings in offline Chrome. Each run bega
 | The Dead Signal | 4 | 8 | 4 | 3 | 4 | 4 |
 | **Total** | **32** | **64** | **32** | **24** | **32** | **32** |
 
-Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 final runs cleared at the first starting phase. Each high route had to visit both intermediate platforms and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
+Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 final runs cleared at the first starting phase. Each high route had to visit every intermediate platform and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
 
-Average crossing times were 7.30 s above, 9.55 s through the shortcut, 11.26 s on the road and 11.79 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
+Average crossing times were 8.05 s above, 10.26 s through the shortcut, 11.96 s on the road and 13.50 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
 
 Separate full-length runs went from spawn through the exit gate in each world using the middle path on seed 5. The player crossed moving platforms, hazards and the new stretch under normal stamina, one-hit death and laser rules. The Crimson Ascent run encountered all three charm heights.
 
@@ -31,6 +31,16 @@ Separate full-length runs went from spawn through the exit gate in each world us
 - Discrete keyboard events in the standalone game cleared both high lines in The Bone Waste on seeds 3, 5, 8 and 11 at difficulty 1.8. The controller adjusted its steering every 100 ms.
 - Before the main-floor attack update, Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 362, 335 and 328 draw calls on approach, above and below. The earlier parkour build counted 344, 289 and 282 at the same three views. The additional hazards increased triangle counts by less than 1% in these views. Median times for the route update and collision queries were 6.7, 7.3 and 5.4 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
 
+## Longer crossing in The Dead Signal
+
+The bike road, elevated paths and conduit gained 72 m. Comparisons against the previous build covered 60 seeds per world, both at the start of a run and after another world. Across the 120 Dead Signal layouts, the crossing entrance stayed fixed, the gate moved 72 m farther away and the 36 original lanes retained their order and spacing on both sides of the crossing. The other 840 layouts kept their original lengths.
+
+On seed 5 the keyboard replay rode 130.18 m in 10.45 s, passed all six waves, dismounted and entered The Drowned Wood at 280.43 m after 29.25 s. The four offline middle crossings each used four jumps including the barrier. Eight elevated runs traversed all ten platforms per line. The three shortcut runs continued through the remaining two groups of jumps.
+
+In the first simulation, 16 shortcut runs turned before the next landing began and two upper runs fell short on steep diagonals. The turn cue and test inputs now wait until the decks meet. The extra platforms use smaller height changes. A separate 350-seed simulation cleared both elevated lines, the bike, the tunnel, missed launches, falls and the 156 available shortcuts.
+
+On seed 5 with low graphics at 640 × 360, the approach increased from 332 to 345 draw calls and from 260,868 to 316,640 triangles. Over the long covered straight the renderer skipped 792 hidden tunnel pieces. The road view at 51 m drew 251,212 triangles. All four layouts restored the decorations at the openings and in the tunnel. These measurements use software WebGL in Chrome. Physical mobile performance remains untested.
+
 ## Leaping skulls in The Bone Waste
 
 Across both gaps, seeds 3, 5, 8 and 11, difficulty values 0, 1.2 and 2.2, and 40, 60 and 90 Hz updates, the test runner cleared 216 jumps and 216 slides. It ran, sprinted or approached winded and reacted either immediately or after 180 ms. All 432 wrong or missing inputs resulted in a skull hit. An earlier version caught 48 delayed jumps at slower speeds. Starting the leap earlier and narrowing its collision depth fixed those cases.
@@ -40,13 +50,12 @@ Offline Chrome cleared both attacks with keyboard events and with emulated multi
 ## Swimming, bike and sandworm
 
 - In The Temple Below, automated swimming tests cleared 36 normal exits and 27 vent launches across four seeds, three difficulties and three tick rates. All 36 swimmers who drifted without dodging were hit. A tap lifted the swimmer, release allowed them to sink, and diving accelerated their descent. The laser still killed the swimmer. The four offline tunnel times ranged from 10.40 to 10.98 seconds.
-- In The Dead Signal, the first test input still tried to slide into the final barrier and died. The four updated offline bike runs cleared it with two jumps per run and no slides. The seed 5 full replay reached the next world without crouching.
 - In The Bone Waste, the old runner clipped the enlarged sandworm at frame 608. A wider sidestep cleared its mouth. The new recording also jumped the exposed back and reached the gate.
 - Chrome touch emulation checked Rise, Dive, the return to Jump, hiding Crouch on the bike, steering and jumping together.
 
 ## Main-floor attacks
 
-The new charges in the seven worlds outside The Drowned Wood passed 756 simulated dodges. The runner reacted either immediately or after 310 ms for a sidestep and 180 ms for a jump or crouch. All 378 intentional misses resulted in a hit. The checks used 40, 60 and 90 Hz ticks, three difficulties, and running, sprinting and winded starts. The tests checked the warning sounds and locked trajectory. Neither the tunnel nor the high path triggered a charge in 252 isolation checks.
+The new charges in the seven worlds outside The Drowned Wood passed 972 simulated dodges. The runner reacted either immediately or after 310 ms for a sidestep and 180 ms for a jump or crouch. All 486 intentional misses resulted in a hit. The checks used 40, 60 and 90 Hz ticks, three difficulties, and running, sprinting and winded starts. The tests checked the warning sounds and locked trajectory. Neither the tunnel nor the high path triggered a charge in 324 isolation checks.
 
 In offline Chrome with touch emulation, the runner steered away from the giant squid, jumped the sweeping tentacles and cleared both sharks by steering and ducking. The matching touch button lit up for each second pass and cleared afterwards. A first-person check caught black silhouettes in The Hollow Orbit. Making the sky calculation safe for negative inputs restored lighting on the road, spire and stones.
 

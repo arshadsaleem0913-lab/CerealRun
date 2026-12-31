@@ -263,6 +263,17 @@ export function armRoad(r,k){
     for(const s of sides)for(let u=3.36;u<r.length-4;u+=2.15){
       k.box(k.glow,s*13.82,.15,u,.14,.32,1.91);
     }
+    // Tall pink fins mark the next pair of waves. Keep the centre open
+    // so the block silhouettes stay clear against the city.
+    const pink=k.own(M({color:0x150d21,emissive:0xff1882,emissiveIntensity:2.3}));
+    for(const i of [2,4])for(const s of sides)for(let j=0;j<3;j++){
+      const u=r.incoming[i].trigger-3+j*1.18;
+      const h=3.2+j*1.03;
+      k.box(k.dark,s*13.85,h/2,u,.51,h,.38);
+      k.box(pink,s*13.58,h/2,u,.065,h,.41);
+      k.box(pink,s*13.85,h,u,.54,.12,.4);
+      k.box(pink,s*12.9,.023,u,1.15,.035,.12,0,s*.54);
+    }
   }
   const school=(wet||reef) && group(0,0,0);
   const swim=wet?squid(school,k):reef?shark(school,k):null;

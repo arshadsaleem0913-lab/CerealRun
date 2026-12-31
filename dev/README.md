@@ -20,7 +20,9 @@ At the road exit, steer between the moving pillars and pick a side. Blue downwar
 
 The Temple Below replaces the tunnel lintel, traps and pool with four shoals. The current moves the swimmer forward. Steer with A/D, tap Space for a stroke, hold it to keep swimming up, release to sink, or dive with C or Left Ctrl. Touch uses Rise and Dive. Swim over the gold vent to stay in the trench or dive to the bottom of the vent for the high shortcut. The ramp restores running.
 
-The Dead Signal equips a bike on the main road after the launch pads. Its motor accelerates to 12.5–13.22 m/s depending on difficulty. Use Space to jump and steer with A/D on the ground or in flight. Sprint, crouch and slide are disabled until dismount. The final ground barrier requires a jump or a detour around its edge. The sky route still has its slide.
+The Dead Signal adds 20 lanes (72 m) to the crossing while keeping the original 36 world lanes. Each upper line has three groups of jumps with wide landings between them. The hidden lift joins the first wide landing. Follow the gold arrows to the next takeoff. In the longer conduit, weave around moving walls and a rotor, crouch under the blue grid and jump the red one.
+
+The Dead Signal equips a bike on the main road after the launch pads. Each ride has three pairs of incoming blocks. Pink lights along the road mark the second and third pairs. Its motor accelerates to 12.5–13.22 m/s depending on difficulty. Use Space to jump and steer with A/D on the ground or in flight. Sprint, crouch and slide are disabled until dismount. The final ground barrier requires a jump or a detour around its edge. The sky route still has its slide.
 
 ### Main-floor charges
 
@@ -72,7 +74,7 @@ Run the following from this directory with Chrome installed. Browser tests use a
 - `node live.mjs` opens the default menu and starts a run using the normal animation loop.
 - `node check.mjs` exercises vertical dodges, movement, stamina, laser deaths, bell collisions, stereo sound, 36 layout and difficulty combinations, and the other worlds.
 - `node touch.mjs` checks multitouch, cancellation and orientation changes and tap versus hold jump heights. It also slides under an overhead bar with a sprinting joystick and dodges the squid and shark attacks.
-- `node replay.mjs` plays the inputs in `run-*.json` through the bundled game's simulation from spawn to the next world. Each run starts at simulation time zero. The recorded inputs use a 25 ms tick.
+- `node replay.mjs` plays the inputs in `run-*.json` through the bundled game's simulation from spawn to the next world. Each run starts at simulation time zero. The Dead Signal replay also measures riding time, distance, all six waves and dismount. The recorded inputs use a 25 ms tick.
 - `node offline-crossings.mjs` runs the branch tests against the standalone HTML. It starts at the approach, plays inputs through the crossing, and verifies the return to the road. It saves detailed results in `crossings.json`.
 - `node keys.mjs` uses discrete keyboard events for both high lines on four Bone Waste layouts in Chrome.
 - `node blooms.mjs` checks tracking, locked aim, vertical separation and early, late and missed reactions at three tick rates.

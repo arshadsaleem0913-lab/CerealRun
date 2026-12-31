@@ -16,7 +16,7 @@ At sprint speed, tap **C** or **Left Ctrl** to slide. On touch, push the stick t
 
 **In The Drowned Wood**, a hanging plant and a second plant at the roadside track you. Wait through the amber warning. Tap **C**, **Left Ctrl** or **Crouch** as the jaws glow blue and **Slide now** appears. You can dodge even when winded. Holding crouch from the start leaves you too tall.
 
-**On The Dead Signal’s main road**, a neon bike accelerates automatically. Steer with **A/D**, the arrow keys or the stick. Dodge tall blocks, jump the low blocks and weave between pillars. Use **Space** or **Jump** for the red barrier. Crouching and sliding return when the bike disengages.
+**On The Dead Signal’s main road**, a neon bike accelerates automatically. The ride lasts about ten seconds. Look for pink lights at the sides of the road before the next pair of attacks. Steer with **A/D**, the arrow keys or the stick. Dodge tall blocks, jump the low blocks and weave between pillars. Use **Space** or **Jump** for the red barrier. Crouching and sliding return when the bike disengages.
 
 **On the other roads**, watch the incoming threat until it commits. Follow the left or right cue, then prepare for a second pass. In **The Black Tide**, sidestep the giant squid and jump its tentacles. In **The Temple Below**, dodge the first shark and duck under the rising shark. On touch, the matching button lights up when it’s time to jump or duck.
 

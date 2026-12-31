@@ -17774,40 +17774,52 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     r2.courses = [];
     r2.level = level;
     for (const side of [-1, 1]) {
+      let figure = function(pieces, direction2, lip, landingEnd) {
+        const firstFigure = steps.length === 1;
+        for (let i2 = 0; i2 < 2; i2++) {
+          const kind = pieces[i2], offset = (i2 ? -1 : 1) * direction2;
+          const spring2 = steps.at(-1).kind === "spring";
+          const gap = spring2 ? 5.7 : roll.range(2.55, 2.96) + level * 0.16;
+          const raise = offset * roll.range(0.2, firstFigure ? 0.34 + level * 0.045 : 0.28);
+          const width = kind === "beam" ? 1.86 : 2.83 - level * 0.2;
+          const home = side * (10.33 + offset * (1.32 + level * 0.045));
+          const end = lip + (spring2 ? 10.45 : 8.58);
+          const b2 = make(kind, home, lip + gap, end, h2 + raise, width);
+          b2.drift = r2.loop > 0 && (kind === "tile" || r2.loop > 1 && kind === "phase");
+          b2.amplitude = kind === "moving" ? 0.46 + level * 0.055 : b2.drift ? 0.39 : 0;
+          if (r2.secret && firstFigure && side > 0 && offset < 0)
+            b2.x = b2.home = Math.max(b2.home, 8.29 + width / 2 + b2.amplitude);
+          b2.rate = 1.86 + level * 0.21;
+          lip = end;
+        }
+        const finalStart = lip + (pieces[1] === "spring" ? 5.76 : 2.84 + level * 0.15);
+        make("landing", side * 10.24, finalStart, landingEnd, h2, 4.32);
+      };
       const name = side < 0 ? first : second;
-      const pieces = figures[name], direction = random.sign(), steps = [];
+      const steps = [];
+      let roll = random;
       const make = (kind, x2, a2, end, y2, width) => {
         const b2 = r2.box(x2 - width / 2, x2 + width / 2, a2, end, y2, 0.46, kind);
-        Object.assign(b2, { sky: true, side, x: x2, home: x2, width, time: -1, phase: random() * 6.28 });
+        Object.assign(b2, { sky: true, side, x: x2, home: x2, width, time: -1, phase: roll() * 6.28 });
         if (kind === "tile") r2.tiles.push(b2);
         steps.push(b2);
         return b2;
       };
-      const h2 = r2.high, start = 22.7 + random.range(-0.22, 0.22);
+      const direction = random.sign(), h2 = r2.high, start = 22.7 + random.range(-0.22, 0.22);
       make("landing", side * 10, 10.9, start, h2, 4.6);
-      let lip = start;
-      for (let i2 = 0; i2 < 2; i2++) {
-        const kind = pieces[i2], offset = (i2 ? -1 : 1) * direction;
-        const spring2 = steps[i2].kind === "spring";
-        const gap = spring2 ? 5.7 : random.range(2.55, 2.96) + level * 0.16;
-        const raise = offset * random.range(0.2, 0.34 + level * 0.045);
-        const width = kind === "beam" ? 1.86 : 2.83 - level * 0.2;
-        const home = side * (10.33 + offset * (1.32 + level * 0.045));
-        const end = lip + (spring2 ? 10.45 : 8.58);
-        const b2 = make(kind, home, lip + gap, end, h2 + raise, width);
-        b2.drift = r2.loop > 0 && (kind === "tile" || r2.loop > 1 && kind === "phase");
-        b2.amplitude = kind === "moving" ? 0.46 + level * 0.055 : b2.drift ? 0.39 : 0;
-        if (r2.secret && side > 0 && offset < 0)
-          b2.x = b2.home = Math.max(b2.home, 8.29 + width / 2 + b2.amplitude);
-        b2.rate = 1.86 + level * 0.21;
-        lip = end;
-      }
-      const finalStart = lip + (pieces[1] === "spring" ? 5.76 : 2.84 + level * 0.15);
-      make("landing", side * 10.24, finalStart, r2.last, h2, 4.32);
+      const firstEnd = r2.extension ? start + r2.extension / 2 : r2.last;
+      figure(figures[name], direction, start, firstEnd);
       if (side > 0 && r2.secret) {
-        const b2 = r2.box(5.45, 8.08, 37.65, r2.last, h2, 0.46, "landing");
+        const b2 = r2.box(5.45, 8.08, 37.65, firstEnd, h2, 0.46, "landing");
         b2.sky = true;
         b2.shortcut = true;
+      }
+      if (r2.extension) {
+        roll = rng((r2.phase * 1e7 | 0) + side);
+        const next2 = roll.pick(bag.filter((k2) => k2 !== name));
+        const last2 = roll.pick(bag.filter((k2) => k2 !== next2));
+        figure(figures[next2], roll.sign(), firstEnd, start + r2.extension);
+        figure(figures[last2], roll.sign(), start + r2.extension, r2.last);
       }
       r2.courses.push({ side, name, steps });
     }
@@ -17856,7 +17868,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
   }
   function skyHint(r2, p2, u2) {
     const course = r2.courses.find((c3) => c3.side * p2.x * r2.sign > 0);
-    if (!course || p2.support?.shortcut) return "";
+    if (!course) return "";
+    if (p2.support?.shortcut) {
+      if (!r2.extension || u2 < course.steps[3].a) return "";
+      return "Join the gold span on the " + (r2.sign > 0 ? "right" : "left");
+    }
     const next2 = course.steps.slice(1).find((b2) => b2.a > u2);
     if (!next2 || p2.y < r2.high - 0.78) return "";
     if (!p2.ground) return next2.kind === "spring" ? "Spring   ·   Sprint over the crest" : "";
@@ -17919,12 +17935,25 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     const right = r2.secret || random() < 0.56;
     const last2 = add(fin, 37.85, right ? 6.96 : 4.04, ceiling.has(fin) ? "Duck" : right ? "Left" : "Right");
     last2.side = right ? 1 : -1;
-    r2.pool = { a: 35, b: r2.ramp - 0.1, y: floor - 0.25, side: last2.side, enabled: !last2.ceiling };
+    r2.pool = { a: 35, b: r2.ramp - r2.extension - 0.1, y: floor - 0.25, side: last2.side, enabled: !last2.ceiling };
     if (random() < 0.42 + level * 0.13) {
       const side = random.sign();
       const kind = r2.biome === "heaven" && random() < 0.5 ? "spirit" : theme.sky;
       const a2 = add(kind, 49.1, 11.68 * side, side > 0 ? "Left" : "Right", true);
       a2.side = side;
+    }
+    if (r2.extension) {
+      const step2 = r2.extension / 6;
+      for (let i2 = 2; i2 <= 6; i2++) {
+        const u2 = last2.u + step2 * i2;
+        if (i2 % 2) {
+          const high = i2 === 3 === right;
+          add("grid", u2, 5.5, high ? "Duck" : "Jump").width = 6.5;
+        } else {
+          const side = i2 === 4 ? last2.side : -last2.side;
+          add(i2 === 4 ? "rotor" : "wall", u2, 5.5 + 1.46 * side, side > 0 ? "Left" : "Right").side = side;
+        }
+      }
     }
     if (r2.biome === "sunken") {
       r2.attacks = r2.attacks.filter((o2) => o2.sky);
@@ -17984,7 +18013,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         o2.dx = o2.width / 2;
         o2.dz = 0.34;
         const raised = rise * (1 - smooth(1.56, 1.86, a2));
-        if (kind === "grid") {
+        if (kind === "grid" && o2.action === "Duck") {
           o2.low += 1.3;
           o2.top = o2.low + 1.8 * raised;
         } else o2.top = o2.low + 0.66 * raised;
@@ -18127,7 +18156,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
 
   // js/crossingTraps.js
   function planCrossingTraps(r2, random) {
-    const gate = 46.8 + random.range(-0.45, 0.45);
+    const gate = 46.8 + r2.extension + random.range(-0.45, 0.45);
     const end = r2.length - random.range(8.6, 9.6);
     const offset = random.range(-0.23, 0.23);
     const split = random.pick([-4.43, -2.04]);
@@ -18196,7 +18225,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     }
     if (p2.y < -0.1 || p2.y > 2.2 || p2.parkour) return "";
     if (r2.bikeSpeed) {
-      if (x2 < 2.2 && u2 > 34.6 && u2 < c3.gate + 0.48) return "Steer between the blocks";
+      if (x2 < 2.2 && u2 > 34.6 + r2.extension && u2 < c3.gate + 0.48) return "Steer between the blocks";
       if (x2 < 2.2 && u2 > c3.gate + 0.48 && u2 < c3.end + 0.5 && x2 > -8.3) return "Jump the red barrier";
       return "";
     }
@@ -18224,15 +18253,17 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     grid: [["block", "Data block", "move"], ["scan", "Low blocks", "jump"]]
   };
   function planRoadAttacks(r2) {
-    r2.incoming = attacks[r2.biome].map(([kind, name, action], i2) => ({
+    const pair = attacks[r2.biome], bike = r2.biome === "grid";
+    const sequence = bike ? [...pair, ...r2.phase < Math.PI ? pair : [pair[1], pair[0]], ...pair] : pair;
+    r2.incoming = sequence.map(([kind, name, action], i2) => ({
       kind,
       name,
       action,
-      trigger: i2 ? r2.biome === "grid" ? 21.7 : 18.85 : 4.72,
-      side: (i2 ? -1 : 1) * (r2.phase < Math.PI ? 1 : -1),
+      trigger: i2 === 0 ? 4.72 : bike ? 21.7 + (i2 - 1) * r2.extension / 4 : 18.85,
+      side: (i2 % 2 ? -1 : 1) * (r2.phase < Math.PI ? 1 : -1),
       speed: 10.6 + r2.level * 0.46,
-      wind: r2.biome === "grid" ? 0.4 : 0.46 - 0.025 * r2.level,
-      travel: r2.biome === "grid" ? i2 ? 0.73 : 0.8 : i2 ? 0.83 : 0.93,
+      wind: bike ? 0.4 : 0.46 - 0.025 * r2.level,
+      travel: bike ? action === "jump" ? 0.73 : 0.8 : i2 ? 0.83 : 0.93,
       start: null,
       locked: false,
       called: false,
@@ -18264,7 +18295,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       if (!q2.locked) {
         q2.aimX = clamp(x2 + clamp(p2.vx * r2.sign * 0.14, -0.8, 0.8), -13, 13);
         q2.aimU = u2 + (q2.speed + clamp(-p2.vz, 0, r2.bikeSpeed || 9)) * q2.travel;
-        q2.dir = x2 < -6 || x2 > 5.8 && x2 < 9.45 ? 1 : -1;
+        q2.dir = q2.trigger > 34 ? x2 < 0 ? 1 : -1 : x2 < -6 || x2 > 5.8 && x2 < 9.45 ? 1 : -1;
         if (age >= q2.wind) q2.locked = true;
       }
       const progress = clamp(age / q2.wind);
@@ -19236,6 +19267,15 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       for (const s2 of sides) for (let u2 = 3.36; u2 < r2.length - 4; u2 += 2.15) {
         k2.box(k2.glow, s2 * 13.82, 0.15, u2, 0.14, 0.32, 1.91);
       }
+      const pink = k2.own(M2({ color: 1379617, emissive: 16717954, emissiveIntensity: 2.3 }));
+      for (const i2 of [2, 4]) for (const s2 of sides) for (let j2 = 0; j2 < 3; j2++) {
+        const u2 = r2.incoming[i2].trigger - 3 + j2 * 1.18;
+        const h2 = 3.2 + j2 * 1.03;
+        k2.box(k2.dark, s2 * 13.85, h2 / 2, u2, 0.51, h2, 0.38);
+        k2.box(pink, s2 * 13.58, h2 / 2, u2, 0.065, h2, 0.41);
+        k2.box(pink, s2 * 13.85, h2, u2, 0.54, 0.12, 0.4);
+        k2.box(pink, s2 * 12.9, 0.023, u2, 1.15, 0.035, 0.12, 0, s2 * 0.54);
+      }
     }
     const school = (wet || reef) && group(0, 0, 0);
     const swim2 = wet ? squid(school, k2) : reef ? shark(school, k2) : null;
@@ -19445,7 +19485,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         }
       } else if (o2.strip) {
         if (k2 === "grid") {
-          for (let i2 = -2; i2 <= 2; i2++) mesh(g2, cube, blue, 0, i2 * 0.22, 0, o2.width, 0.065, 0.22);
+          for (let i2 = -2; i2 <= 2; i2++) mesh(g2, cube, mat2, 0, i2 * 0.22, 0, o2.width, 0.065, 0.22);
         } else {
           const n2 = Math.ceil(o2.width / 0.4);
           for (let j2 = 0; j2 < n2; j2++) {
@@ -19558,11 +19598,13 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
     const cube = own(new three_module_min_exports.BoxGeometry()), ball = own(new three_module_min_exports.SphereGeometry(1, 12, 8));
     const drum = own(new three_module_min_exports.CylinderGeometry(1, 1, 1, 16)), tip = own(new three_module_min_exports.CylinderGeometry(0.06, 1, 1, 9));
     const ring = own(new three_module_min_exports.TorusGeometry(1, 0.037, 6, 36)), gem = own(new three_module_min_exports.OctahedronGeometry(1));
-    const batches = /* @__PURE__ */ new Map();
+    const batches = /* @__PURE__ */ new Map(), buried = [];
+    let underRoad = false;
     function put(geo, mat2, x2, y2, u2, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) {
       const key = geo.id + "/" + mat2.id;
-      if (!batches.has(key)) batches.set(key, { geo, mat: mat2, list: [] });
-      batches.get(key).list.push(m4(x2, y2, -u2, rx, ry, rz, sx, sy, sz));
+      if (!batches.has(key)) batches.set(key, { geo, mat: mat2, list: [], interior: [] });
+      const batch = batches.get(key);
+      (underRoad ? batch.interior : batch.list).push(m4(x2, y2, -u2, rx, ry, rz, sx, sy, sz));
     }
     const box = (mat2, ...args) => put(cube, mat2, ...args);
     const model = (id2, mat2, ...a2) => put(FAR[id2] || MDL[id2], mat2, ...a2);
@@ -19658,9 +19700,13 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         for (let c3 = a2 + 0.07; c3 < b2.b; c3 += spacing) box(dark, x2, y2 + 3e-3, c3, w2, 7e-3, 0.024);
         if (kind === "landing") for (const s2 of [-1, 1]) box(gold, x2 + s2 * (w2 / 2 - 0.13), y2 + 0.014, u2, 0.055, 0.025, len);
       }
-      if (kind === "landing" && a2 < 20) {
+      if (kind === "landing" && b2.b < r2.last && !b2.shortcut) {
         for (const sign of [-1, 1]) for (let j2 = 0; j2 < 2; j2++)
           line(gold, [x2 + 0.51 * sign, y2 + 0.022, b2.b - 1.86 - j2 * 0.56], [x2, y2 + 0.022, b2.b - 1.29 - j2 * 0.56], 0.041);
+      }
+      if (b2.shortcut && r2.extension) {
+        for (const s2 of [-1, 1]) for (let j2 = 0; j2 < 3; j2++)
+          line(gold, [6.56 + j2 * 0.54 + s2 * 0.39, y2 + 0.024, 47 + j2 * 1.5 - s2 * 0.39], [7.12 + j2 * 0.54, y2 + 0.024, 47.56 + j2 * 1.5], 0.042);
       }
       if (kind === "hurdle" || kind === "lintel") {
         const low2 = y2 - b2.h;
@@ -19701,7 +19747,9 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         line(mat2, [x2 + side * 0.43, y2, -0.1], [x2, y2 + (down ? -0.32 : 0.32), -0.1], 0.045);
       }
     }
+    const cover = r2.extension && r2.blocks.find((b2) => b2.kind === "road" && b2.b - b2.a > r2.extension);
     for (let i2 = 1; i2 < r2.ramp; i2 += 3.65) {
+      underRoad = cover && i2 > cover.a + 2 && i2 < cover.b - 2;
       for (const side of [-1, 1]) {
         const x2 = 5.5 + side * 3.14;
         box(dark, x2, -2.6, i2, 0.23, 3.86, 0.33);
@@ -19723,9 +19771,10 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         } else if (world === "ocean") model("rope", pale, x2, -4.46, i2 + 0.45, 0.72);
       }
     }
+    underRoad = false;
     const swimArt = r2.trench && dressTrench(r2, { mesh, group, own, box, ball, tip, ring, gold, blue });
     if (!r2.trench) for (let i2 = 0; i2 < r2.ramp; i2 += 2.1) {
-      box(blue, i2 > 28 && r2.pool.enabled && r2.pool.side < 0 ? 8.09 : 2.89, -4.485, i2, 0.054, 0.03, 1.41);
+      box(blue, i2 > 28 && (!r2.extension || i2 < r2.pool.b) && r2.pool.enabled && r2.pool.side < 0 ? 8.09 : 2.89, -4.485, i2, 0.054, 0.03, 1.41);
       if (i2 > 25 && !r2.pool.enabled) box(blue, 3.89, -4.484, i2, 0.046, 0.032, 1.36);
     }
     const pool = mesh(root, cube, magma, 5.5 + 1.4 * r2.pool.side, -4.5, -(r2.pool.a + r2.pool.b) / 2, 3.7, 0.25, r2.pool.b - r2.pool.a);
@@ -19804,9 +19853,9 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
           for (let a2 = 11; a2 < end; a2 += 1.8) box(signal, edge, base - 0.31, a2, 0.09, 0.19, 1.22);
         }
       }
-      for (let i2 = 0; i2 < 4; i2++) {
-        box(deck, side * 13.62, -1.06, 12 + i2 * 10, 0.72, 4, 1);
-        lamp(side * 13.62, 1.12, 12 + i2 * 10);
+      for (let a2 = 12; a2 <= 42 + r2.extension; a2 += 10) {
+        box(deck, side * 13.62, -1.06, a2, 0.72, 4, 1);
+        lamp(side * 13.62, 1.12, a2);
       }
     }
     for (const pad of r2.pads) {
@@ -19884,9 +19933,14 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       o2.tell = mesh(root, ring, red, o2.x, -4.465, -o2.u, 1.19, 0.73, 0.9);
       o2.tell.rotation.x = -Math.PI / 2;
     }
-    for (const { geo, mat: mat2, list } of batches.values()) {
-      const o2 = new three_module_min_exports.InstancedMesh(geo, mat2, list.length);
+    for (const { geo, mat: mat2, list, interior } of batches.values()) {
+      const o2 = new three_module_min_exports.InstancedMesh(geo, mat2, list.length + interior.length);
       list.forEach((m2, i2) => o2.setMatrixAt(i2, m2));
+      if (interior.length) {
+        interior.forEach((m2, i2) => o2.setMatrixAt(i2 + list.length, m2));
+        o2.computeBoundingSphere();
+        buried.push({ o: o2, visible: list.length, all: o2.count });
+      }
       o2.receiveShadow = true;
       o2.castShadow = mat2 === wall || mat2 === deck || mat2 === pale;
       root.add(o2);
@@ -19895,7 +19949,11 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       root.visible = !p2 || r2.u(p2.z) > -110 && r2.u(p2.z) < r2.length + 65;
       if (!root.visible) return;
       const near = p2 && r2.u(p2.z) > -30 && r2.u(p2.z) < r2.length + 4;
-      if (world === "grid") signal.emissiveIntensity = 1.95 + 0.85 * Math.sin(t2 * 14) + 0.5 * Math.sin(t2 * 31.3);
+      if (world === "grid") {
+        signal.emissiveIntensity = 1.95 + 0.85 * Math.sin(t2 * 14) + 0.5 * Math.sin(t2 * 31.3);
+        const above = cover && p2 && p2.y >= 0 && !p2.dead && r2.u(p2.z) > cover.a + 1 && r2.u(p2.z) < cover.b - 1;
+        for (const b2 of buried) b2.o.count = above ? b2.visible : b2.all;
+      }
       pool.position.y = r2.pool.y - 0.125;
       swimArt?.(t2, dt2, p2);
       animateAttacks(t2, p2, dt2);
@@ -19984,15 +20042,17 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
   function insertCrossing(plan2, s0, seed2, biome, d2, loop = 0) {
     const r2 = rng(seed2 ^ 4971002), lanes = plan2.out;
     const banks = lanes.map((l2, i2) => l2.kind === "ground" && i2 >= 6 && i2 <= 24 ? i2 : -1).filter((i2) => i2 >= 0);
-    const index = r2.pick(banks) ?? 2, count2 = r2.int(21, 22);
+    const extra = biome === "grid" ? 20 : 0;
+    const index = r2.pick(banks) ?? 2, count2 = r2.int(21, 22) + extra;
     const part = Array.from({ length: count2 }, () => ({ kind: "crossing", blocked: [], items: [], boxes: [], posts: [], walls: [] }));
     lanes.splice(index, 0, ...part);
     lanes.forEach((l2, i2) => l2.i = s0 + i2);
     for (const set of plan2.sets) set.i0 = set.lanes[0].i;
-    return new Crossing(biome, d2, -(s0 + index - 0.5) * L2, count2 * L2, r2, loop);
+    return new Crossing(biome, d2, -(s0 + index - 0.5) * L2, count2 * L2, r2, loop, extra * L2);
   }
   var Crossing = class {
-    constructor(biome, d2, z2, length, r2, loop) {
+    constructor(biome, d2, z2, length, r2, loop, extension) {
+      this.extension = extension;
       this.loop = loop;
       this.biome = biome;
       this.theme = themes2[biome];
@@ -20278,7 +20338,7 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const road = crossingHint(this, p2, u2, x2, touch2);
       if (road) return road;
       if (this.alert) return warning(this);
-      if (p2.parkour && u2 < 45) return skyHint(this, p2, u2);
+      if (p2.parkour && u2 < 45 + this.extension) return skyHint(this, p2, u2);
       if (p2.y < -1 && u2 < 14.1) return this.theme[1] + "   ·   Hold " + (touch2 ? "Crouch" : "C or Left Ctrl");
       if (p2.y < -1 && u2 >= 14.1 && u2 < 18.5) return this.sign > 0 ? "Move right" : "Move left";
       if (p2.y < 1 && u2 < 0) return "Gold lifts   ·   Blue descends " + (this.sign > 0 ? "on the right" : "on the left");

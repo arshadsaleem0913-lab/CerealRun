@@ -29,16 +29,20 @@ export function insertCrossing(plan, s0, seed, biome, d, loop=0) {
   // Insert only at a safe bank. The original sets, including missing bridge
   // segments, keep their lane objects and the same relative timing.
   const banks = lanes.map((l,i) => l.kind === 'ground' && i >= 6 && i <= 24 ? i : -1).filter(i=>i>=0);
-  const index = r.pick(banks) ?? 2, count = r.int(21,22);
+  // Reserve two more 10-lane stretches for the bike, above and below it.
+  // The world has already been generated. Move its tail and exit together.
+  const extra = biome==='grid' ? 20 : 0;
+  const index = r.pick(banks) ?? 2, count = r.int(21,22)+extra;
   const part = Array.from({length:count},()=>({kind:'crossing', blocked:[], items:[], boxes:[], posts:[], walls:[]}));
   lanes.splice(index,0,...part);
   lanes.forEach((l,i)=>l.i=s0+i);
   for (const set of plan.sets) set.i0=set.lanes[0].i;
-  return new Crossing(biome, d, -(s0+index-.5)*L, count*L, r, loop);
+  return new Crossing(biome, d, -(s0+index-.5)*L, count*L, r, loop, extra*L);
 }
 
 class Crossing {
-  constructor(biome,d,z,length,r,loop) {
+  constructor(biome,d,z,length,r,loop,extension) {
+    this.extension=extension;
     this.loop=loop;
     this.biome=biome; this.theme=themes[biome]; this.d=d;
     this.start=z; this.end=z-length; this.sign=r.sign();
@@ -261,7 +265,7 @@ class Crossing {
     const road=crossingHint(this,p,u,x,touch);
     if(road)return road;
     if(this.alert)return warning(this);
-    if(p.parkour && u<45)return skyHint(this,p,u);
+    if(p.parkour && u<45+this.extension)return skyHint(this,p,u);
     if(p.y< -1 && u<14.1)return this.theme[1]+'   ·   Hold '+(touch?'Crouch':'C or Left Ctrl');
     if(p.y< -1 && u>=14.1 && u<18.5)return this.sign>0?'Move right':'Move left';
     if(p.y<1 && u<0)return 'Gold lifts   ·   Blue descends '+(this.sign>0?'on the right':'on the left');

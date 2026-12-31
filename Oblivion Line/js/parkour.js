@@ -1,4 +1,6 @@
-// A course is three take-offs between two broad refuges. The two outside
+import {rng} from './core.js';
+
+// Each figure has three take-offs between two broad refuges. The two outside
 // lines get different figures. No RNG from the main obstacle sets is used.
 
 const figures = {
@@ -26,43 +28,59 @@ export function planSky(r,random) {
   r.level=level;
   for(const side of [-1,1]){
     const name=side<0?first:second;
-    const pieces=figures[name], direction=random.sign(), steps=[];
+    const steps=[];
+    let roll=random;
     const make=(kind,x,a,end,y,width)=>{
       const b=r.box(x-width/2,x+width/2,a,end,y,.46,kind);
-      Object.assign(b,{sky:true,side,x,home:x,width,time:-1,phase:random()*6.28});
+      Object.assign(b,{sky:true,side,x,home:x,width,time:-1,phase:roll()*6.28});
       if(kind==='tile')r.tiles.push(b);
       steps.push(b);
       return b;
     };
-    const h=r.high, start=22.7+random.range(-.22,.22);
+    const direction=random.sign(), h=r.high, start=22.7+random.range(-.22,.22);
     make('landing',side*10,10.9,start,h,4.6);
-    let lip=start;
-    // Adjacent lips are 8.6 m apart. At 12.78 m/s a held jump travels
-    // ~7.4 m, leaving space to land and set up the next diagonal.
-    for(let i=0;i<2;i++){
-      const kind=pieces[i], offset=(i?-1:1)*direction;
-      const spring=steps[i].kind==='spring';
-      const gap=spring?5.7:random.range(2.55,2.96)+level*.16;
-      const raise=offset*random.range(.20,.34+level*.045);
-      const width=kind==='beam'?1.86:2.83-level*.20;
-      // Leave a vertical corridor over the buried launcher even at full drift.
-      const home=side*(10.33+offset*(1.32+level*.045));
-      const end=lip+(spring?10.45:8.58);
-      const b=make(kind,home,lip+gap,end,h+raise,width);
-      // Later laps combine the learned figures without stretching a jump.
-      // A cracked span can drift. In the next lap a fading span can drift too.
-      b.drift=r.loop>0 && (kind==='tile' || (r.loop>1 && kind==='phase'));
-      b.amplitude=kind==='moving'?.46+level*.055:b.drift?.39:0;
-      if(r.secret && side>0 && offset<0)
-        b.x=b.home=Math.max(b.home,8.29+width/2+b.amplitude);
-      b.rate=1.86+level*.21;
-      lip=end;
+    function figure(pieces,direction,lip,landingEnd){
+      const firstFigure=steps.length===1;
+      // Adjacent lips are 8.6 m apart. At 12.78 m/s a held jump travels
+      // ~7.4 m, leaving space to land and set up the next diagonal.
+      for(let i=0;i<2;i++){
+        const kind=pieces[i], offset=(i?-1:1)*direction;
+        const spring=steps.at(-1).kind==='spring';
+        const gap=spring?5.7:roll.range(2.55,2.96)+level*.16;
+        // On repeated diagonals allow for both walkways drifting in
+        // opposite vertical directions at the instant of takeoff.
+        const raise=offset*roll.range(.20,firstFigure?.34+level*.045:.28);
+        const width=kind==='beam'?1.86:2.83-level*.20;
+        // Leave a vertical corridor over the buried launcher even at full drift.
+        const home=side*(10.33+offset*(1.32+level*.045));
+        const end=lip+(spring?10.45:8.58);
+        const b=make(kind,home,lip+gap,end,h+raise,width);
+        // Later laps combine the learned figures without stretching a jump.
+        // A cracked span can drift. In the next lap a fading span can drift too.
+        b.drift=r.loop>0 && (kind==='tile' || (r.loop>1 && kind==='phase'));
+        b.amplitude=kind==='moving'?.46+level*.055:b.drift?.39:0;
+        if(r.secret && firstFigure && side>0 && offset<0)
+          b.x=b.home=Math.max(b.home,8.29+width/2+b.amplitude);
+        b.rate=1.86+level*.21;
+        lip=end;
+      }
+      const finalStart=lip+(pieces[1]==='spring'?5.76:2.84+level*.15);
+      make('landing',side*10.24,finalStart,landingEnd,h,4.32);
     }
-    const finalStart=lip+(pieces[1]==='spring'?5.76:2.84+level*.15);
-    make('landing',side*10.24,finalStart,r.last,h,4.32);
+    const firstEnd=r.extension?start+r.extension/2:r.last;
+    figure(figures[name],direction,start,firstEnd);
     if(side>0 && r.secret){
-      const b=r.box(5.45,8.08,37.65,r.last,h,.46,'landing');
+      const b=r.box(5.45,8.08,37.65,firstEnd,h,.46,'landing');
       b.sky=true;b.shortcut=true;
+    }
+    // Keep the original two lines, vent and attack rolls seed-stable.
+    // The added figures use a private generator and the same jump limits.
+    if(r.extension){
+      roll=rng((r.phase*1e7|0)+side);
+      const next=roll.pick(bag.filter(k=>k!==name));
+      const last=roll.pick(bag.filter(k=>k!==next));
+      figure(figures[next],roll.sign(),firstEnd,start+r.extension);
+      figure(figures[last],roll.sign(),start+r.extension,r.last);
     }
     r.courses.push({side,name,steps});
   }
@@ -107,7 +125,11 @@ export function moveSky(r,t,p,u){
 
 export function skyHint(r,p,u){
   const course=r.courses.find(c=>c.side*p.x*r.sign>0);
-  if(!course || p.support?.shortcut)return '';
+  if(!course)return '';
+  if(p.support?.shortcut){
+    if(!r.extension || u<course.steps[3].a)return '';
+    return 'Join the gold span on the '+(r.sign>0?'right':'left');
+  }
   const next=course.steps.slice(1).find(b=>b.a>u);
   if(!next || p.y<r.high-.78)return '';
   if(!p.ground)return next.kind==='spring'?'Spring   ·   Sprint over the crest':'';

@@ -51,7 +51,7 @@ for(const b of ORDER){
       advance(20,{f:1});assert(!p.crouched);
     }
     // A surface charge cannot hit the same coordinates in the vault or on the sky path.
-    assert.equal((r.incoming||r.blooms).length,2);
+    assert.equal((r.incoming||r.blooms).length,b==='grid'?6:2);
     if(r.incoming){
       const q=r.incoming[0],tz=r.origin-15;
       Object.assign(q,{x:5.1,u:15,active:true});

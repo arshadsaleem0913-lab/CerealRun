@@ -24,6 +24,16 @@ for(const b of ORDER){
       const s=make(b,seed,d,loop),r=s.route;
       if(mode==='shortcut'&&!r.secret)continue;
       const out=runTrial(s,p,mode,.133*seed,1/[40,60,90][seed%3],false);
+      if(b==='grid'){
+        const sections=s.lanes.filter(l=>l.kind==='crossing').length;
+        assert([41,42].includes(sections) && s.lanes.length-sections===36);
+        assert(r.courses.every(c=>c.steps.length===10));
+        if(mode==='middle'){
+          assert.equal(r.incoming.length,6);
+          assert(r.incoming.every(q=>q.called && q.done) && !p.riding,'bike waves and dismount');
+        }
+        if(mode==='shortcut')assert(out.leftAt>=r.last-.4,'shortcut left the upper path early');
+      }
       if(out.pattern)patterns.add(out.pattern);
       if(!out.ok)fails.push({b,seed,d,mode,pattern:out.pattern,dead:out.dead,kinds:out.kinds,drop:out.leftAt,u:out.u});
       else passes++;
