@@ -1,4 +1,4 @@
-# Three routes through Oblivion Line
+# Vertical routes in Oblivion Line
 
 Open **Oblivion Line.html** in a WebGL 2 browser. No server or internet connection is required. The crossing adds 21 or 22 lanes to each world, with a clear approach and return. The original 36 lanes remain in order. A gold lift leads up, a blue opening leads below, and the middle remains open. Only some tunnels have a second lift.
 
@@ -18,17 +18,30 @@ The table counts successful automated crossings in offline Chrome. Each run bega
 | The Dead Signal | 4 | 8 | 4 | 3 | 4 | 4 |
 | **Total** | **32** | **64** | **32** | **24** | **32** | **32** |
 
-Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. The test runner tried different starting phases of the moving obstacles where needed. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
+Tested seed and difficulty pairs were 3 at 0, 5 at 1.8, 8 at 2.2, and 11 at 0.6. The layouts include mirrored entries and two crossing lengths. Seed 8 had a normal tunnel exit only. All 216 final runs cleared at the first starting phase. Each high route had to visit both intermediate platforms and the final landing. Falling to the road counted only in the separate fall tests. Each attempt began with an 18 m laser lead. The latest crossing ended 49.2 m before the gate in this sample.
 
-Crossing times averaged 11.55 s for the middle, 8.48 s for the upper route, 11.69 s for the lower route and 9.63 s for the shortcut. These are simulation times for the tested steering inputs. They exclude restarts.
+Average crossing times were 7.25 s above, 9.81 s through the shortcut, 11.72 s on the road and 12.25 s in the tunnel. These are simulation times for the recorded steering policy. They exclude restarts. The controller knows the collision geometry and cannot measure human reaction time.
 
 Separate full-length runs went from spawn through the exit gate in each world using the middle path on seed 5. The player crossed moving platforms, hazards and the new stretch under normal stamina, one-hit death and laser rules. The Crimson Ascent run encountered all three charm heights.
 
+## Parkour and hazards
+
+- A separate simulation used all eight worlds, seeds 1–100, difficulty values from 0 to 2.2, 40/60/90 Hz steps, and selected later-loop combinations. It cleared 2,720 of 2,720 alternate routes using the player movement code. This excludes rendering and unrelated enemies. Each of the seven platform sequences appeared. All 27 new attack variants were checked for advance warning, a hit, an escape and separation from the road.
+- Held jumps peaked at 1.12 m and taps at 0.61 m on a level Bone Waste landing. The player could sprint while winded, jump late or buffer a jump, reverse direction in flight, ride moving supports, fall through a fading span and resume normal stamina after leaving the high route.
+- Discrete keyboard events in the standalone game cleared both high lines in The Bone Waste on seeds 3, 5, 8 and 11 at difficulty 1.8. The controller adjusted its steering every 100 ms.
+- Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 344, 289 and 282 draw calls on approach, above and below. The original build counted 382, 306 and 280 at the same three views. Triangle counts rose by less than 0.5% per view. Median times for the route update and collision queries were 5.7, 3.2 and 2.8 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
+
+## Failures during development
+
+Three of the first 216 crossings failed. The runner stood up inside two laser grids and a moving ceiling. The warning now lasts to the back edge of a moving hazard, and the runner crouches until clear. One full Black Tide replay drowned after a change to momentum on late jumps. The new carry behaviour now applies only to elevated supports.
+
+An early 90 Hz test stopped sprinting too soon because its clock counted frames. Two of the first eight discrete keyboard runs turned toward the next landing too early and fell to the road. Steering later in the takeoff stride cleared both without widening the platforms. A live menu check also caught a shader compilation error when switching worlds. The game now detaches obsolete scenes immediately and releases their materials after compilation finishes.
+
 ## Other checks
 
-- Each world passed the roof clearance, stacked hazard, moving tile, terrain boundary, true pit, ramp return and laser checks. The laser was lethal at all three elevations.
+- Each world passed the roof clearance, stacked hazard, moving tile, terrain boundary, true pit, ramp return and laser checks. The laser was lethal at all three elevations. With an 18 m initial lead it caught an idle player above The Bone Waste in 5.63 s.
 - The Crimson Ascent passed the jump, crouch, sidestep and bell tests, including moving mesh intersections, directional sound and failed dodges.
-- Keyboard movement, mouse look and crouching worked in the offline game. Chrome touch emulation covered simultaneous movement and crouching, pointer cancellation, device rotation and release.
+- Keyboard movement, mouse look and crouching worked in the offline game. Chrome touch emulation covered simultaneous movement and crouching, pointer cancellation, device rotation, release, the unlimited stamina display and variable jump heights.
 - The original lane sequence, velocity, placement of obstacles in the lane plan and set sizes matched the supplied archive on three seeds per world.
 
 The verification covered selected layouts and automated input sequences. No physical phone or tablet was used. The tests do not establish that every procedural seed is clearable or that every approach to a moving hazard is safe. The route scripts and recording instructions are in README.md. Per-run measurements are in crossings.json.

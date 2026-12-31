@@ -4,15 +4,17 @@ Open **Oblivion Line.html** at the project root in a browser with WebGL 2. Every
 
 ## Three routes
 
-Each world has a crossing between two of its original obstacle sequences. Its location and length change between runs. Continue down the middle for the ordinary road, step onto either gold lift to take the high route, or drop through the blue opening. Sideways movement steers during a launch. The high road gives a 42% speed boost, and its cracked spans give way underfoot.
+Each world has a crossing between two of its original obstacle sequences. Its location and length change between runs. Continue down the middle for the ordinary road, step onto either gold lift to take the high route, or drop through the blue opening. Sideways movement steers during a launch. The high road gives a 42% speed boost. A gold bar and ∞ indicate unlimited stamina from the first landing through the last jump. If you arrive winded you can still sprint. Your regular stamina and recovery clock resume as you drop back to the road.
 
-Hold **C** or **Left Ctrl** to duck. On a touchscreen, hold **Crouch** while moving the stick. Watch for low ribs in the tunnel and red sweeping beams above. Blue markers lead to the return ramp. Some tunnels also have a gold lift under a shaft of daylight. This shortcut bypasses the final tunnel hazard. A missed lift still leaves the normal return open.
+Sprint and jump near the paired gold arrows. Press early to buffer a jump or hold to gain height. Steer in flight and release the direction to brake. The gold edges mark solid ground, cracks mark collapsing spans, and blue rims blink red before vanishing. Sprint over a spring's glowing rings for an automatic long jump. At higher difficulty the platforms narrow and the offset increases. Cracked platforms can move after the first loop, and fading platforms can move after the second.
+
+Hold **C** or **Left Ctrl** to duck. On a touchscreen, hold **Crouch** while moving the stick. Watch for low ribs, wall shots and incoming objects underground. High blue strips indicate a duck and low red strips call for a jump. Direction cues point toward safe lanes. Blue markers lead to the return ramp. Some tunnels also have a gold lift under a shaft of daylight. This shortcut bypasses the final tunnel hazard. A missed lift still leaves the normal return open.
 
 ## Crimson Ascent
 
 | Incoming charm | Response |
 | --- | --- |
-| Gold, low | Hold Space to jump or tap Jump on mobile. |
+| Gold, low | Hold Space to jump or hold Jump on mobile. |
 | Blue, high | Hold C, Left Ctrl or the Crouch button until the charm passes. |
 | Violet, standard | Move sideways after launch or use solid cover. |
 
@@ -35,9 +37,14 @@ Run the following from this directory with Chrome installed. Browser tests use a
 
 - `node live.mjs` opens the default menu and starts a run using the normal animation loop.
 - `node check.mjs` exercises vertical dodges, movement, stamina, laser deaths, bell collisions, stereo sound, 36 layout and difficulty combinations, and the other worlds.
-- `node touch.mjs` checks multitouch, cancellation and orientation changes.
+- `node touch.mjs` checks multitouch, cancellation and orientation changes and tap versus hold jump heights.
 - `node replay.mjs` plays the inputs in `run-*.json` through the bundled game's simulation from spawn to the next world. Each run starts at simulation time zero. The recorded inputs use a 25 ms tick.
 - `node offline-crossings.mjs` runs the branch tests against the standalone HTML. It starts at the approach, plays inputs through the crossing, and verifies the return to the road. It saves detailed results in `crossings.json`.
+- `node keys.mjs` uses discrete keyboard events for both high lines on four Bone Waste layouts in Chrome.
+- `node movement.mjs` tests depleted stamina, buffered and late jumps, air reversal, moving platforms, disappearing spans, falls and laser contact.
+- `node parkour.mjs 100` runs the alternate routes over 100 seeds per world with the generated collision data. It checks the tells, damage and evasions for each new attack. This test skips rendering and unrelated actors.
+- `node route-perf.mjs` counts draw calls and triangles and times the crossing simulation at three viewpoints.
+- `node full-runs.mjs` checks the recorded middle path in the source simulation.
 - `node trials.mjs` exercises the same route inputs in a renderless copy for development.
 - `node safety.mjs` checks standing clearance, jumping into ceilings, stacked hazard collisions, laser contact at each height, collapsed platforms, true pits, banks and returns.
 - `./regression.ps1` compares the original generated obstacle sequences to the ones in this build across three difficulty settings per world. Keep the original ZIP at the project root for this test.

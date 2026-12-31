@@ -1,6 +1,7 @@
 // Route architecture. Static pieces are batched per geometry and material.
 // Coordinates are local to the crossing, with +x toward the hidden shaft.
 import { THREE as T, MDL, FAR, M, m4, clamp, smooth, rng } from './core.js';
+import { armEncounters } from './hazardArt.js';
 import { fx } from './fx.js';
 const palette={
   jungle:['bark','moss',0x897850,0x90955c,0xd0fc73],
@@ -78,12 +79,38 @@ export function dressCrossing(r,S){
       for(const side of [-1,1])box(blue,x+side*2.66,-2.23,u,.048,.024,Math.hypot(4.5,len),angle);
       continue;
     }
-    if(kind==='bridge'||kind==='tile'){
+    if(b.sky && kind!=='landing'){
       const g=b.mesh=group(x,y,u);
-      mesh(g,cube,kind==='tile'?wall:deck,0,-b.h/2,0,w,b.h,len-.018);
-      for(const side of [-1,1])mesh(g,cube,kind==='tile'?red:gold,side*(w/2-.10),.007,0,.054,.025,len-.04);
-      if(kind==='tile')for(const s of [-1,1]){
-        const seam=mesh(g,cube,red,.22*s,.011,.44*s,.038,.017,1.13);seam.rotation.y=s*.44;
+      const rim=kind==='tile'?red:kind==='phase'?blue:kind==='spring'?glow:gold;
+      mesh(g,cube,kind==='tile'?wall:deck,0,-b.h/2,0,w,b.h,len);
+      const lip=b.lip=mesh(g,cube,rim,0,-.035,len/2,w,.09,.065);
+      for(const side of [-1,1]){
+        mesh(g,cube,rim,side*(w/2-.085),.01,0,.048,.023,len);
+        // Paired gold inlays mark the last stride and face the next gap.
+        const arrow=mesh(g,cube,gold,side*.26,.019,-len/2+1.42,.068,.03,.81);
+        arrow.rotation.y=-side*.78;
+        if(kind==='tile'){
+          const seam=mesh(g,cube,red,.18*side,.011,.44*side,.048,.017,1.25);
+          seam.rotation.y=side*.61;
+        }
+        if(b.amplitude)mesh(g,cube,blue,.65*side,-.23,len/2,.42,.045,.05);
+      }
+      if(kind==='phase')b.echo=mesh(root,cube,blue,x,y-.11,-u,w,.036,.04);
+      if(kind==='spring'){
+        for(let i=0;i<3;i++){
+          const hoop=mesh(g,ring,glow,0,.035,-len/2+1.12,.85-i*.17);
+          hoop.rotation.x=Math.PI/2;
+        }
+        mesh(g,drum,metal,0,-.49,-len/2+1.1,.89,.36,.89);
+      }
+      if(world==='desert'||world==='sunken'){
+        mesh(g,FAR[world==='desert'?'vert':'coralC']||MDL[world==='desert'?'vert':'coralC'],pale,
+          0,-1.3,0,world==='desert'?.128:.84);
+      }
+      if(world==='grid')mesh(g,cube,signal,0,-.47,0,w*.86,.058,len*.91);
+      if(world==='ocean' && kind==='moving'){
+        mesh(g,drum,wall,.82,-.93,0,.085,1.7,.085);
+        mesh(g,cube,pale,0,-1.11,0,1.66,1.25,.09).rotation.y=.36;
       }
       continue;
     }
@@ -93,6 +120,10 @@ export function dressCrossing(r,S){
       const spacing=world==='ocean'||world==='jungle'?.56:2.15;
       for(let c=a+.07;c<b.b;c+=spacing)box(dark,x,y+.003,c,w,.007,.024);
       if(kind==='landing')for(const s of [-1,1])box(gold,x+s*(w/2-.13),y+.014,u,.055,.025,len);
+    }
+    if(kind==='landing' && a<20){
+      for(const sign of [-1,1])for(let j=0;j<2;j++)
+        line(gold,[x+.51*sign,y+.022,b.b-1.86-j*.56],[x,y+.022,b.b-1.29-j*.56],.041);
     }
     if(kind==='hurdle'||kind==='lintel'){
       const low=y-b.h;
@@ -158,33 +189,39 @@ export function dressCrossing(r,S){
     }
   }
   for(let i=0;i<r.ramp;i+=2.1){
-    box(blue,2.89,-4.485,i,.054,.03,1.41);
-    if(i>25)box(blue,3.89,-4.484,i,.046,.032,1.36);
+    box(blue,i>28 && r.pool.enabled && r.pool.side<0?8.09:2.89,-4.485,i,.054,.03,1.41);
+    if(i>25 && !r.pool.enabled)box(blue,3.89,-4.484,i,.046,.032,1.36);
   }
-  const pool=mesh(root,cube,magma,6.8,-4.5,-(r.pool.a+r.pool.b)/2,3.88,.25,r.pool.b-r.pool.a);
+  const pool=mesh(root,cube,magma,5.5+1.4*r.pool.side,-4.5,-(r.pool.a+r.pool.b)/2,3.7,.25,r.pool.b-r.pool.a);
+  pool.visible=r.pool.enabled;
+  const animateAttacks=armEncounters(r,{root,group,mesh,box,put,world,cube,ball,drum,tip,gem,ring,
+    deck,pale,metal,dark,glow,red,blue,gold});
   // A suspended roadway with a different load-bearing structure in each world.
   for(const side of [-1,1]){
     const x=10*side, end=r.last;
     for(let a=11;a<end;a+=5.4){
-      const edge=side*12.75;
+      const edge=side*13.66;
+      const under=a>19 && a<46?2.35:0;
       lamp(edge,h+.66,a,gold);
+      put(drum,metal,edge,h-.29,a,.075,1.5,.075);
+      if(world==='desert')line(pale,[side*12.59,h*.45,a],[edge,h+.1,a],.125);
       if(world==='heaven'){
-        model('roof',wall,x,h-1.57,a,.5,.5,.5);
-        if(a>18)model('rail',metal,side*11.84,h,a,.82);
+        model('roof',wall,x,h-1.57-under,a,.5,.5,.5);
+        if(a>18)model('rail',metal,edge,h,a,.82);
       } else if(world==='space'){
         model('pillar',pale,edge,h-.13,a,.74);
-        model('slab0',wall,x,h-1.65,a,1.25,.65,1.12,0,.05,.12);
+        model('slab0',wall,x,h-1.65-under,a,1.25,.65,1.12,0,.05,.12);
       } else if(world==='sunken'){
         model('coralA',pale,edge,h-.27,a,1.24);
         model('pylon',deck,edge,-1,a,.71);
       } else if(world==='ocean'){
         put(drum,wall,edge,h*.54,a,.19,h+5,.19);
-        line(deck,[edge,h+2.76,a],[x,h-.45,a+2.72],.049);
-        line(deck,[edge,h+2.76,a],[x,h-.45,a-2.72],.049);
+        line(deck,[edge,h+2.76,a],[x,h-.45-under,a+2.72],.049);
+        line(deck,[edge,h+2.76,a],[x,h-.45-under,a-2.72],.049);
         model('rope',deck,edge,h-.1,a,.51);
       } else if(world==='jungle'){
         model('trunkA',wall,edge+side*1.5,-1,a,.055,.10,.055);
-        arc(wall,[[edge+side*1.7,1,a],[edge,4.4,a+.6],[x,h-.42,a]],.38);
+        arc(wall,[[edge+side*1.7,1,a],[edge,4.4,a+.6],[x,h-.42-under,a]],.38);
         for(let j=0;j<6;j++)put(ball,deck,edge+side*roll.range(.23,1.3),h+roll.range(1.4,3.8),a+roll.range(-1.8,1.8),.94,.18,.46,0,roll()*3,roll()-.5);
       } else if(world==='grid'){
         box(dark,edge,h*.5,a,.41,h+1,.62);
@@ -192,21 +229,21 @@ export function dressCrossing(r,S){
       } else if(world==='loom'){
         put(drum,metal,edge,h/2,a,.19,h+3,.19);
         put(ring,gold,edge,h+1.6,a,.46,.69,.46);
-        line(glow,[edge,h+1.4,a],[x,h-.34,a-2.8],.042);
+        line(glow,[edge,h+1.4,a],[x,h-.34-under,a-2.8],.042);
       } else {
-        model('vert',pale,x,h-1.27,a,.172,.113,.24);
-        arc(pale,[[side*13,-.5,a],[side*12.6,h*.47,a],[side*11.85,h-.9,a],[x,h-.58,a]],.57);
+        model('vert',pale,x,h-1.27-under,a,.172,.113,.24);
+        arc(pale,[[side*13,-.5,a],[side*12.6,h*.47,a],[side*11.85,h-.9-under,a],[x,h-.58-under,a]],.57);
       }
     }
     for(const k of [-1,1]){
-      const edge=x+k*1.01;
+      const edge=x+k*1.01,base=h-2.2;
       if(world==='desert'||world==='sunken'){
         for(let a=11;a<end-4;a+=11.2)
-          arc(pale,[[edge,h-3.7,a],[edge,h-1.3,a+1.8],[edge,h-.35,a+5.6],[edge,h-1.3,a+9.4],[edge,h-3.7,a+11.2]],.46);
+          arc(pale,[[edge,base-3.7,a],[edge,base-1.3,a+1.8],[edge,base-.35,a+5.6],[edge,base-1.3,a+9.4],[edge,base-3.7,a+11.2]],.46);
       }else if(world==='loom'||world==='jungle'||world==='ocean'){
-        for(let i=0;i<4;i++)line(i%2?metal:deck,[edge-k*i*.25,h-.44,11],[edge-k*i*.25,h-.44,end],.077);
+        for(let i=0;i<4;i++)line(i%2?metal:deck,[edge-k*i*.25,base-.44,11],[edge-k*i*.25,base-.44,end],.077);
       }else if(world==='grid'){
-        for(let a=11;a<end;a+=1.8)box(signal,edge,h-.31,a,.09,.19,1.22);
+        for(let a=11;a<end;a+=1.8)box(signal,edge,base-.31,a,.09,.19,1.22);
       }
     }
     for(let i=0;i<4;i++){
@@ -254,7 +291,7 @@ export function dressCrossing(r,S){
   for(const o of r.traps){
     const g=o.mesh=group(o.x,o.y,o.u);
     if(o.kind==='sweep'){
-      const size=o.side?3.78:9.6;
+      const size=9.6;
       mesh(g,cube,dark,0,0,0,size,.35,.43);
       mesh(g,cube,red,0,-.085,.23,size,.06,.04);
       for(let i=-4;i<=4;i++)mesh(g,gem,metal,i*size/9,.018,.243,.095,.157,.11);
@@ -283,7 +320,7 @@ export function dressCrossing(r,S){
       mesh(g,drum,red,0,.18,0,1.075,.022,.67);
     }else{
       for(let j=-2;j<=2;j++){
-        mesh(g,o.kind==='rush'?tip:cube,j%2?metal:red,j*.38,.5,0,.255,1,.52);
+        mesh(g,cube,j%2?metal:red,j*.38,.5,0,.255,1,.52);
       }
     }
     if(o.kind!=='sweep'){
@@ -303,9 +340,14 @@ export function dressCrossing(r,S){
     const near=p && r.u(p.z)>-30 && r.u(p.z)<r.length+4;
     if(world==='grid')signal.emissiveIntensity=1.95+.85*Math.sin(t*14)+.5*Math.sin(t*31.3);
     pool.position.y=r.pool.y-.125;
+    animateAttacks(t,p);
     for(const b of r.surfaces)if(b.mesh){
       b.mesh.visible=!b.gone; b.mesh.position.y=b.y;
-      if(b.kind==='tile')b.mesh.rotation.z=b.time>=0?.032*Math.sin(t*43):0;
+      b.mesh.position.x=b.x;
+      b.lip.material=b.warn?red:b.kind==='phase'?blue:b.kind==='spring'?glow:b.kind==='tile'?red:gold;
+      b.lip.scale.y=b.warn?.15+.07*Math.sin(32*t):.09;
+      if(b.echo){b.echo.visible=b.gone;b.echo.position.x=b.x;}
+      if(b.kind==='tile')b.mesh.rotation.z=b.time>=0?.026*Math.sin(t*43):0;
     }
     for(const o of r.traps){
       o.mesh.position.x=o.cx;
@@ -317,7 +359,7 @@ export function dressCrossing(r,S){
         o.tell.position.x=o.cx; o.tell.scale.x=o.dx*(o.warn?1.15+.15*Math.cos(t*28):1);
         if(o.chain){
           o.chain.rotation.z=o.angle;
-          o.chain.position.set(5.5+1.11*Math.sin(o.angle),-1.65-1.11*Math.cos(o.angle),-o.u);
+          o.chain.position.set(4.6+.835*Math.sin(o.angle),-1.65-1.11*Math.cos(o.angle),-o.u);
         }
         if(!['cargo','debris','censer'].includes(o.kind)){
           o.mesh.scale.y=Math.max(.001,o.top-o.low);

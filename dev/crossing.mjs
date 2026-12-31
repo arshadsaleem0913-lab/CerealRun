@@ -6,19 +6,40 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
   s.pl=p;p.reset(s);
   p.z=r.start-.46;p.x=startX*mirrored;p.best=p.z;
   let t=delay,laser=p.z+18,frame=0,low=false,high=false,rejoined=false,lowest=0,max=0,wind=0,last=-1;
-  const moves=[];
+  const course=r.courses.find(c=>c.side===(startX<0?-1:1));
+  const kinds=[],visited=new Set();
+  let jumps=0,stamina=null,drain=false,spring=false,exited=false,leftAt=null;
+  if(log)console.log(course.name,course.steps.map(b=>[b.kind,b.home,b.a,b.b,b.y]),r.attacks.map(a=>a.kind));
   s.update(t,0,p.z,true);
-  while(!p.dead && r.u(p.z)<r.length-.12 && frame<900){
+  while(!p.dead && r.u(p.z)<r.length-.12 && frame*dt<22.5){
     const u=r.u(p.z),x=p.x*mirrored;
-    let target=startX,duck=false,jump=false,sprint=frame<265;
+    let target=startX,duck=false,jump=false,sprint=frame*dt<4.4 || sky;
     if(tunnel){
       duck=u>9.7 && u<14.8;
       if(u>9.4)target=6.98;
-      if(u>20.6 && !shortcut)target=3.68;
+      const [mid,fin]=r.attacks;
+      if(u>20.55 && !shortcut)target=r.secret?4:5.56;
+      if(!shortcut && u>23.3 && u<28.1){
+        if(mid.action==='Jump')jump=u>24.5 && u<25.1 && p.ground;
+        else duck=true;
+      }
+      if(!shortcut && u>27.4){
+        target=fin.side>0?3.57:7.32;
+        duck=duck || (fin.ceiling && u>32.9 && u<Math.max(39.5,fin.cu+fin.dz+.42));
+      }
       if(shortcut && u>30)target=7.15;
     }else if(sky || fall){
-      duck=u>21 && u<27;
       if(fall && u>16)target=-8.6;
+      if(sky && high && !exited){
+        const current=p.support;
+        const i=course.steps.findIndex(b=>b===current);
+        const next=course.steps.find(b=>!visited.has(b));
+        const takeoff=i>=0 && i<3 && u>current.b-1.7;
+        jump=takeoff && current.kind!=='spring';
+        const aim=i===3?current:(takeoff?course.steps[i+1]:current||next||course.steps.at(-1));
+        target=aim.x;
+        if(u>40)target=Math.sign(startX)*9.37;
+      }
     }else if(name==='miss'){
       if(u>4)target=-9.6;
     }else if(name==='middle'){
@@ -31,9 +52,9 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
       if(s.warning.type==='standard')target=x>0?x-2:x+2;
     }
     const right=Math.max(-1,Math.min(1,(target-x)*1.25-p.vx*mirrored*.11))*mirrored;
-    if(jump)p.jump();
+    if(jump){p.jump();jumps++;}
     const input={f:1,r:right,hold:true,sprint,crouch:duck};
-    moves.push([right,sprint,duck,jump]);
+
     t+=dt;
     if(full)s.update(t,dt,p.z);
     else {r.update(t,dt,p);s.afterMotion?.(t,dt,p.z,false);}
@@ -42,12 +63,22 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
     frame++;
     lowest=Math.min(lowest,p.y);max=Math.max(max,p.y);
     if(p.y<-3.9 && p.ground)low=true;
-    if(p.y>6.4 && p.ground)high=true;
+    if(p.parkour){
+      high=true;
+      if(stamina===null)stamina=p.st;
+      if(p.st!==stamina)drain=true;
+      if(p.support && !visited.has(p.support)){
+        visited.add(p.support);kinds.push(p.support.kind);
+      }
+      if(p.vy>9.1)spring=true;
+    }else if(high && !exited){exited=true;leftAt=+u.toFixed(2);}
+
     if(p.launch?.fired)wind++;
     if( u>r.finish && Math.abs(p.y)<.1 && p.ground)rejoined=true;
     if(log && (frame%6===0||p.dead))console.log(frame,...[t,u,x,p.y,p.vy].map(n=>n.toFixed(2)),p.launch?.fired?'fly':p.ground?'walk':'air',p.dead||'');
     s.events.length=0;
   }
-  const ok=!p.dead && frame<900 && rejoined && low===tunnel && high===(sky||shortcut||fall) && !!wind===high;
-  return {ok,name,dead:p.dead,frame,u:+r.u(p.z).toFixed(2),x:+(p.x*mirrored).toFixed(2),y:+p.y.toFixed(2),rejoined,lowest,max,high,low,wind,time:+(t-delay).toFixed(2)};
+  const traversed=!sky || (course.steps.every(b=>visited.has(b)) && leftAt>=r.last-.4);
+  const ok=traversed && !drain && (!high || exited) && !p.dead && frame*dt<22.5 && rejoined && low===tunnel && high===(sky||shortcut||fall) && !!wind===high;
+  return {ok,name,kinds,leftAt,drain,spring,jumps,pattern:sky?course.name:null,attacks:r.attacks.map(a=>a.kind),dead:p.dead,frame,u:+r.u(p.z).toFixed(2),x:+(p.x*mirrored).toFixed(2),y:+p.y.toFixed(2),rejoined,lowest,max,high,low,wind,time:+(t-delay).toFixed(2)};
 }

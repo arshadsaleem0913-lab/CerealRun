@@ -32,5 +32,30 @@ try{
   await touch('touchEnd');
   assert(await page.evaluate(()=>{GAME.step(1/60);return !GAME.p.crouched}));
   console.log('Touch press, movement, cancellation, rotation and release passed.');
+  const jump={id:3,x:rects[0].x+rects[0].width/2,y:rects[0].y+rects[0].height/2};
+  const peaks=[];
+  for(const hold of [false,true]){
+    await page.evaluate(()=>{
+      const g=GAME;
+      g.snap({b:'heaven',seed:5});
+      const r=g.cur.route;
+      g.put({x:10*r.sign,z:r.origin-16,y:r.high});
+      g.p.ground=true;g.step(1/60);g.hud(24);
+    });
+    assert(await page.evaluate(()=>GAME.p.parkour&&document.querySelector('#st').classList.contains('free')));
+    await touch('touchStart',jump);
+    if(!hold)await touch('touchEnd');
+    peaks.push(await page.evaluate(()=>{
+      let peak=0;
+      for(let i=0;i<28;i++){
+        GAME.step(1/60);peak=Math.max(peak,GAME.p.y-GAME.cur.route.high);
+      }
+      return peak;
+    }));
+    if(hold)await touch('touchEnd');
+    assert(await page.evaluate(()=>!GAME.held.j));
+  }
+  assert(peaks[0]>.45&&peaks[1]>peaks[0]+.4);
+  console.log('Upper touch tap / hold peaks',peaks);
   assert.equal(errors.length,0);
 }finally{await browser.close()}

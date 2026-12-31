@@ -2,6 +2,8 @@
 // paths share one camera, one clock, and one list of physical surfaces.
 import { THREE, L, clamp, lerp, smooth, rng } from './core.js';
 import { fx } from './fx.js';
+import { planSky, moveSky, skyHint } from './parkour.js';
+import { planAttacks, updateAttacks, encounterHit, warning } from './encounters.js';
 import { dressCrossing } from './routeArt.js';
 
 export const themes = {
@@ -18,7 +20,7 @@ export const bottom = -4.5, clearance = 1.28;
 const G = 24, WIND = .18, THRUST = .20;
 const inside = (v, a, b) => v >= a && v <= b;
 const overlap = (x, u, o, r = 0) => inside(x, o.x0-r, o.x1+r) && inside(u, o.a-r, o.b+r);
-export function insertCrossing(plan, s0, seed, biome, d) {
+export function insertCrossing(plan, s0, seed, biome, d, loop=0) {
   const r = rng(seed ^ 0x4bd9fa), lanes = plan.out;
   // Insert only at a safe bank. The original sets, including missing bridge
   // segments, keep their lane objects and the same relative timing.
@@ -28,11 +30,12 @@ export function insertCrossing(plan, s0, seed, biome, d) {
   lanes.splice(index,0,...part);
   lanes.forEach((l,i)=>l.i=s0+i);
   for (const set of plan.sets) set.i0=set.lanes[0].i;
-  return new Crossing(biome, d, -(s0+index-.5)*L, count*L, r);
+  return new Crossing(biome, d, -(s0+index-.5)*L, count*L, r, loop);
 }
 
 class Crossing {
-  constructor(biome,d,z,length,r) {
+  constructor(biome,d,z,length,r,loop) {
+    this.loop=loop;
     this.biome=biome; this.theme=themes[biome]; this.d=d;
     this.start=z; this.end=z-length; this.sign=r.sign();
     this.lead=r.range(10,11.6); this.origin=z-this.lead; this.length=length-this.lead;
@@ -41,7 +44,7 @@ class Crossing {
     this.ramp=this.length-r.range(18,19.5); this.finish=this.ramp+11;
     this.last=this.length-12.8;
     this.surfaces=[]; this.blocks=[]; this.traps=[]; this.pads=[]; this.tiles=[];
-    this.plan();
+    this.plan(r);
   }
   u(z){return this.origin-z;}
   has(z){return z<=this.start && z>=this.end;}
@@ -51,7 +54,7 @@ class Crossing {
     if(walk)this.surfaces.push(o);
     return o;
   }
-  plan(){
+  plan(random){
     const slab=(x0,x1,a,b)=>this.box(x0,x1,a,b,0,.69,'road');
     // Cut the surface into real separate slabs, leaving the shafts open.
     const holes=this.holes=[
@@ -73,29 +76,16 @@ class Crossing {
     this.box(2.25,8.75,-.62,-.4,0,5,'wall',false);
     this.box(2.25,8.75,12.5,14.1,-.63, -bottom-clearance-.63,'lintel',false);
     const pad=(x,u,y)=>this.pads.push({x,u,y,until:-100});
-    for(const side of [-1,1]){
-      const x=10*side, h=this.high;
-      pad(x,1.35,0);
-      this.box(x-2.3,x+2.3,10.9,22,h,.48,'landing');
-      this.box(x-1.14,x+1.14,22,27.8,h,.48,'bridge');
-      for(let j=0;j<3;j++){
-        const a=27.8+j*2.15, tile=this.box(x-1.08,x+1.08,a,a+2.15,h,.42,'tile');
-        tile.time=-1; this.tiles.push(tile);
-      }
-      this.box(x-1.18,x+1.18,34.25,37.65,h,.48,'bridge');
-      const wide=this.secret && side===1;
-      this.box(wide?5.55:x-2.15,x+2.15,37.65,this.last,h,.52,'landing');
-      this.traps.push({kind:'sweep',x,u:25.3,y:h,side});
-    }
+    for(const side of [-1,1])pad(10*side,1.35,0);
+    planSky(this,random);
+    planAttacks(this,random);
     if(this.secret)pad(7.05,26,bottom);
     this.traps.push({kind:this.theme[3],x:4.22,u:19.6,y:bottom});
-    this.traps.push({kind:'rush',x:6.9,u:35.9,y:bottom});
     // The middle stays wide. The first obstacle can be jumped or flanked,
     // the swinging beam can be crouched under. Both have clear run-outs.
     this.box(-5.7,5.7,16.5,17.25,.78,.78,'hurdle');
     this.traps.push({kind:'sweep',x:0,u:30,y:0,side:0});
     this.box(-8,1.5,37.6,38.35,.77,.77,'hurdle');
-    this.pool={a:34,b:this.ramp-.1,y:bottom-.2};
   }
   build(S){this.section=S; dressCrossing(this,S);}
   // Keep weapons, moving supports, light and collision on the same clock.
@@ -107,21 +97,21 @@ class Crossing {
       const phase=t*w+this.phase+o.u*.61, wave=Math.sin(phase);
       const q=smooth(-.42,.26,wave), cycle=(phase/(Math.PI*2)%1+1)%1;
       o.cx=o.x; o.dx=1.04; o.dz=.62; o.low=o.y; o.top=o.y+2.6; o.warn=0;
+      if(o.kind!=='sweep' && p && p.y<-.8 && u>9.7 && u<19 && !o.told){
+        o.told=true;this.sound('routeAlarm',o.x,o.u);
+      }
       switch(o.kind){
         case 'sweep':
-          o.cx+=wave*(o.side?.62:2.6); o.dx=o.side?1.89:4.8;
+          o.cx+=wave*2.6; o.dx=4.8;
           o.low=o.y+1.31; o.top=o.low+.36; o.dz=.24; o.angle=wave*.29;
           break;
         case 'censer':
-          o.angle=.86*wave; o.cx=5.5+2.22*Math.sin(o.angle);
+          o.angle=.86*wave; o.cx=4.6+1.67*Math.sin(o.angle);
           o.low=bottom+2.85-2.22*Math.cos(o.angle)-.58; o.top=o.low+1.16;
           o.dx=o.dz=.58; break;
         case 'cargo': case 'debris':
-          o.cx=5.5+1.84*wave; o.dx=.89; o.dz=.85;
+          o.cx=4.56+1.19*wave; o.dx=.89; o.dz=.85;
           o.low=bottom+(o.kind==='debris'?.42+.35*Math.sin(phase*2):0); o.top=o.low+1.68;
-          break;
-        case 'rush':
-          o.dx=1.46; o.top=bottom+2.8*q; o.warn=wave<.25 && Math.cos(phase)>0?1:0;
           break;
         case 'frame': case 'root': case 'clam':
           o.dx=.42+1.08*q; o.cx=3.95; o.top=bottom+(.6+2*q);
@@ -130,25 +120,8 @@ class Crossing {
           o.low=bottom+.08+2.47*(1-q); o.top=-.69; o.warn=cycle>.81?1:0;
       }
     }
-    this.pool.y=bottom-.18+.54*smooth(-.28,.92,Math.sin(t*w+this.phase));
-    for(const b of this.surfaces){
-      if(!['bridge','tile'].includes(b.kind))continue;
-      const old=b.y;
-      const sway=this.biome==='jungle'?.105:this.biome==='space'?.078:.025;
-      b.y=b.base+sway*Math.sin(t*2.3+b.a*.6);
-      if(b.kind==='tile'){
-        if(b.time<0 && p?.ground && Math.abs(p.y-b.y)<.3 && overlap(x,u,b,.10)){
-          b.time=t;this.sound('crack',x,u);
-        }
-        if(b.time>=0){
-          const age=t-b.time;
-          b.y-=Math.min(2.5,11*Math.max(0,age-.38)**2);
-          b.gone=age>.52;
-          if(age>4.4){b.time=-1;b.gone=false;b.y=b.base;}
-        }
-      }
-      b.dy=b.y-old;
-    }
+    moveSky(this,t,p,u);
+    updateAttacks(this,t,p,u,x);
     for(const pad of this.pads){
       const close=p && Math.abs(p.y-pad.y)<1.5 && u>pad.u-9 && u<pad.u+1 && Math.abs(x-pad.x)<5;
       if(close && !pad.near)this.sound('routeHint',pad.x,pad.u);
@@ -162,7 +135,7 @@ class Crossing {
     const x=wx*this.sign,u=this.u(z);
     let best=null;
     for(const b of this.surfaces){
-      if(b.gone || !overlap(x,u,b,Math.min(margin,.1)))continue;
+      if(b.gone || !overlap(x,u,b,b.sky?Math.min(margin,.24):Math.min(margin,.1)))continue;
       const y=this.top(b,u);
       if(y<=cap && (!best || y>best.y))best={y,b:null,route:b};
     }
@@ -212,10 +185,9 @@ class Crossing {
       const dx=x-o.cx,dz=u-o.u;
       const a=dx*Math.cos(yaw)+dz*Math.sin(yaw),b=dz*Math.cos(yaw)-dx*Math.sin(yaw);
       if(Math.abs(a)>o.dx+.25 || Math.abs(b)>o.dz+.26 || y>=o.top || y+height<=o.low || o.top-o.low<.08)continue;
-      return o.kind==='sweep'?'sweepRoute':o.kind==='rush'?'ambush':'routeTrap';
+      return o.kind==='sweep'?'sweepRoute':'routeTrap';
     }
-    if(y<this.pool.y-.02 && inside(u,this.pool.a,this.pool.b) && inside(x,4.85,8.75))return 'surge';
-    return null;
+    return encounterHit(this,x,y,u,height);
   }
   begin(p,t,dt){
     if(!this.has(p.z)){p.launch=null;return;}
@@ -266,11 +238,12 @@ class Crossing {
   hint(p,touch){
     const u=this.u(p.z),x=p.x*this.sign;
     if(p.dead || u< -this.lead-4 || u>this.length)return '';
-    if(p.launch?.fired)return '';
-    if(p.y>4 && u>16 && u<24.8)return this.theme[0]+'   ·   Duck under the sweep';
+    if(p.launch?.fired)return p.launch.pad.y<0?'':this.theme[0]+'   ·   Sprint and jump at the gold marks';
+    if(this.secret && p.y< -1 && u>20.5 && u<25 && x>5.5)return this.theme[2]+'   ·   Follow the light';
+    if(this.alert)return warning(this);
+    if(p.parkour && u<45)return skyHint(this,p,u);
     if(p.y< -1 && u<14.1)return this.theme[1]+'   ·   Hold '+(touch?'Crouch':'C or Left Ctrl');
-    if(p.y< -1 && u>20 && u<25 && this.secret && x>4.9)return this.theme[2]+'   ·   Follow the light';
-    if(p.y< -1 && u>29 && u<36)return this.sign>0?'Keep left for the ramp':'Keep right for the ramp';
+    if(p.y< -1 && u>=14.1 && u<18.5)return this.sign>0?'Move right':'Move left';
     if(p.y<1 && u<0)return 'Gold lifts   ·   Blue descends '+(this.sign>0?'on the right':'on the left');
     return '';
   }

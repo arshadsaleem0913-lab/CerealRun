@@ -14,6 +14,14 @@ export class Sound {
   bus(pan, wet) { const c = this.c, g = c.createGain(); let o = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); o = p; } o.connect(this.out); if (wet) o.connect(wet === 2 ? this.hall : this.rev); return g; }
   tone(f0, f1, d, g, type = 'sine', wet = 0, when = 0, atk = .006, pan = 0) { const c = this.c; if (!c || g < .002) return; const t = c.currentTime + when, o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(18, f1), t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + atk); a.gain.exponentialRampToValueAtTime(.0006, t + d); o.connect(a).connect(this.bus(pan, wet)); o.start(t); o.stop(t + d + .05); }
   hiss(f0, f1, d, g, q = 1, wet = 0, atk = .01, pan = 0, when = 0) { const c = this.c; if (!c || g < .002) return; const t = c.currentTime + when, s = c.createBufferSource(), F = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.nb; F.type = 'bandpass'; F.Q.value = q; F.frequency.setValueAtTime(f0, t); F.frequency.exponentialRampToValueAtTime(f1, t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + atk); a.gain.exponentialRampToValueAtTime(.0006, t + d); s.connect(F).connect(a).connect(this.bus(pan, wet)); s.start(t, Math.random() * 2); s.stop(t + d + .05); }
+  routeAlarm(v,p) {
+    this.hiss(460,1950,.46,.54*v,1.4,1,.18,p);
+    for(const delay of [0,.14])this.tone(540,185,.18,.22*v,'triangle',1,delay,.012,p);
+  }
+  routeShot(v,p) {
+    this.hiss(4600,210,.34,.74*v,1.6,1,.005,p);
+    this.tone(158,40,.19,.31*v,'triangle',1,0,.005,p);
+  }
   routeHint(v,p) {
     this.tone(940,1480,.46,.12*v,'sine',1,0,.07,p);
     this.hiss(850,3300,.52,.27*v,2,1,.21,p);

@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse
 document.body.classList.toggle('touch', touch);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('oblivion.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oblivion.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchMedia('(prefers-reduced-motion:reduce)').matches, world: 'jungle' }, store.get('opt', {}));
-const WHY = { sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
+const WHY = { skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
 
 let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stormT = 4, stare = 0, zoom = 0; const lamps = [];
@@ -40,7 +40,7 @@ function lightFlames(dt) { // two real lights jump to whichever fires matter mos
   lamps.forEach((l, i) => { const p = list[i]?.[1], fl = .84 + .10 * Math.sin(T * 13 + i * 4) + .08 * Math.sin(T * 29 + i); if (p && l.userData.p !== p) { l.userData.k = 0; l.userData.p = p; } const k = l.userData.k = Math.min(1, (l.userData.k || 0) + dt * 3), w = p ? k * smooth(34, 24, list[i][0]) : 0; if (p) l.position.set(p[0], p[1] + .62, p[2] + .3); l.intensity = 30 * w * fl; post.flame[i]?.set(l.position.x, l.position.y, l.position.z, w * fl); });
 }
 async function fetchAhead() { const i = ORDER.indexOf(cur.biome); for (let k = 1; k < ORDER.length; k++) { const w = ORDER[(i + k) % ORDER.length]; if (!PACK[w] || ready.has(w)) continue; try { await need(w); } catch { } } } // the worlds to come, nearest first
-const mkSection = (n, s0) => new Section(ORDER[(startB + n) % ORDER.length], s0, Math.min(2.2, n * .30), seed * 131 + n * 17 + 5);
+const mkSection = (n, s0) => new Section(ORDER[(startB + n) % ORDER.length], s0, Math.min(2.2, n * .30), seed * 131 + n * 17 + 5, Math.floor(n / ORDER.length));
 function show(sec) {
   cur = sec;
   $('omen').hidden = true;
@@ -49,7 +49,21 @@ function show(sec) {
   held.duck = held.ctrl = held.finger = 0;
   $('crouch').setAttribute('aria-pressed', 'false');
   scene.add(sec.group); sec.group.visible = true; setSky(sec.biome, scene, sun, hemi); fx.weather.set(sec.biome); snd.world(sec.biome); bolt.w = 0; titanFlash.value = 0; const f = ENV[sec.biome].flame; flameCol.value.setRGB(...f); MAT.fc.value.setRGB(...f); lamps.forEach(l => { l.color.setRGB(...f); l.userData.p = null; }); cur.pl = player; MAT.glyph.setRGB(...(sec.def?.glyph ? sec.def.glyph : sec.biome === 'space' ? [.5, .6, 3] : sec.biome === 'ocean' ? [.2, 1.8, 1] : [2.0, .42, .10])); MAT.eelGlow.setRGB(...(sec.biome === 'space' ? [.5, .6, 3] : [.25, 1.7, 1.1])); stare = 0; }
-function compile(sec) { renderer.setRenderTarget(post.scene); const v = sec.group.visible; sec.group.visible = true; const p = renderer.compileAsync(sec.group, cam, scene).catch(() => { }); sec.group.visible = v; renderer.setRenderTarget(null); return p; }
+function compile(sec) {
+  if(sec.compiling)return sec.compiling;
+  renderer.setRenderTarget(post.scene);
+  const visible=sec.group.visible;
+  sec.group.visible=true;
+  try {
+    sec.compiling=renderer.compileAsync(sec.group,cam,scene)
+      .catch(err=>console.warn('Shader warm-up failed',err))
+      .finally(()=>{sec.compiling=null;});
+    return sec.compiling;
+  } finally {
+    sec.group.visible=visible;
+    renderer.setRenderTarget(null);
+  }
+}
 function queueNext() { next = mkSection(count + 1, cur.end + (cur.biome === 'desert' ? 2 : 1)); next.group.visible = false; scene.add(next.group); next.compiled = false; }
 function newRun(sec) { for (const s of [cur, next]) if (s && s !== sec) s.dispose(); next = null; count = 0; show(sec); player.reset(sec); laser.z = sec.z0 + 27; laser.on = false; runT = 0; look.yaw = look.pitch = 0; Object.assign(post.fx, { hit: 0, danger: 0, water: 0, fade: 0, flash: 0, mad: 0 }); flash = 0; queueNext(); U.uLaserZ.value = laser.z; laser.update(0, 0, 0); sec.update(T, 0, sec.z0, true); }
 function enterNext() { if (!next.loaded) { const at = next.s0, i = ORDER.indexOf(next.biome); next.dispose(); let k = i; do k = (k + 1) % ORDER.length; while (PACK[ORDER[k]] && !ready.has(ORDER[k])); startB += (k - i + ORDER.length) % ORDER.length; next = mkSection(count + 1, at); scene.add(next.group); } // still downloading: take the next world that is here
@@ -58,7 +72,7 @@ let cardTO; function card() { $('cardt').textContent = NAMES[cur.biome]; $('card
 function screen(s) { for (const k of ['menu', 'pause', 'over']) $(k).hidden = k !== s; $('hud').hidden = !!s; }
 
 // ---------- what each event in the world sounds and feels like
-const EV = { routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
+const EV = { routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
 function events() {
   const g = player; for (const e of cur.events) {
@@ -79,7 +93,7 @@ function gaze(dt) {
 function step(dt) {
   T += dt; U.uTime.value = T; const g = player, playing = state === 'play'; cam.getWorldDirection(camDir); cur.eye = camDir; cur.px = g.x; cur.update(T, dt, g.z);
   if (playing) {
-    runT += dt; inp.f = clamp((held.f ? 1 : 0) - (held.b ? 1 : 0) + stick.y, -1, 1); inp.r = clamp((held.r ? 1 : 0) - (held.l ? 1 : 0) + stick.x, -1, 1); inp.sprint = !!(held.s || stick.run); inp.hold = touch || !!held.j;
+    runT += dt; inp.f = clamp((held.f ? 1 : 0) - (held.b ? 1 : 0) + stick.y, -1, 1); inp.r = clamp((held.r ? 1 : 0) - (held.l ? 1 : 0) + stick.x, -1, 1); inp.sprint = !!(held.s || stick.run); inp.hold = !!held.j;
     inp.crouch = !!(held.duck || held.ctrl || held.finger);
     g.update(dt, T, cur, laser.z, inp, look.behind ? look.yaw : look.yaw); if (!g.dead && g.z < cur.gateZ) enterNext();
     if (g.z < g.start - 3) laser.on = true; if (laser.on && !g.dead) { const v = 2.7 + Math.min(2.3, g.dist * .0032) - (runT < 8 ? .7 : 0); laser.z -= v * dt; laser.z = Math.min(laser.z, g.z + 36); } else if (g.dead) laser.z -= (g.dead === 'laser' ? 9 : 5) * dt;
@@ -114,7 +128,15 @@ function omen(g) {
   $('meter').firstChild.style.transform = 'scaleX(' + k + ')';
 }
 let hudT = 0;
-function hud(gap) { const g = player; if (cur.biome === 'heaven') omen(g); $('st').firstChild.style.width = g.st + '%'; $('st').className = g.winded ? 'bar dry' : 'bar'; if (T - hudT < .1 && T > hudT) return; hudT = T;
+function hud(gap) { const g = player; if (cur.biome === 'heaven') omen(g);
+  const stamina=$('st');
+  stamina.firstChild.style.width=(g.parkour?100:g.st)+'%';
+  const mode=g.parkour?'bar free':g.winded?'bar dry':'bar';
+  if(stamina.className!==mode){
+    stamina.className=mode;
+    stamina.setAttribute('aria-label',g.parkour?'Unlimited stamina':'Stamina');
+  }
+  if (T - hudT < .1 && T > hudT) return; hudT = T;
   const hint=cur.route.hint(g,touch);
   $('routeHint').hidden=!hint;
   if ($('routeHint').textContent!==hint) $('routeHint').textContent=hint;
@@ -183,7 +205,7 @@ $('play').onclick = $('again').onclick = $('resume').onclick = () => play(); $('
 $('opt').onclick = () => { const o = $('opts'); o.hidden = !o.hidden; $('opt').setAttribute('aria-expanded', !o.hidden); };
 $('q').value = opt.q; $('sens').value = opt.sens; $('fov').value = opt.fov; $('snd').checked = opt.snd; $('mot').checked = opt.mot; const save = () => store.set('opt', opt);
 $('q').onchange = e => { opt.q = e.target.value; save(); setTier(opt.q === 'auto' ? autoTier() : opt.q); }; $('sens').oninput = e => { opt.sens = +e.target.value; save(); }; $('fov').oninput = e => { opt.fov = +e.target.value; save(); resize(); }; $('snd').onchange = e => { opt.snd = e.target.checked; snd.set(opt.snd); save(); }; $('mot').onchange = e => { opt.mot = e.target.checked; player.motion = opt.mot ? 1 : 0; save(); };
-const controls = (touch ? [['Left thumb', 'Run. Push all the way to sprint'], ['Right thumb', 'Drag to look, button to jump'], ['Near a ledge', 'Keep pushing to haul yourself up']] : [['W A S D', 'Run'], ['Shift', 'Sprint, while your stamina lasts'], ['Space', 'Jump. Hold it to go higher'], ['Mouse', 'Look'], ['Q or right button', 'Look behind you'], ['P or Esc', 'Pause']]);
+const controls = (touch ? [['Left thumb', 'Run. Push all the way to sprint'], ['Right thumb', 'Drag to look. Hold Jump for height'], ['Near a ledge', 'Keep pushing to haul yourself up']] : [['W A S D', 'Run'], ['Shift', 'Sprint, while your stamina lasts'], ['Space', 'Jump. Hold it to go higher'], ['Mouse', 'Look'], ['Q or right button', 'Look behind you'], ['P or Esc', 'Pause']]);
 let fits = null; const autoTier = () => fits || (touch ? (window.TEST ? 'low' : 'med') : 'high');
 async function calibrate() { // time a few real frames, then settle on the best picture this device can hold
   const gl = renderer.getContext(), px = new Uint8Array(4), goal = touch ? 11 : 14, draw = () => { const t = performance.now(); render(); renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
@@ -221,6 +243,6 @@ async function boot() {
 }
 // handle for automated play-testing
 window.GAME = { step, render, view, play, menu, hud, look, held, stick, opt, bolt, Section, mkSection, get p() { return player; }, get cur() { return cur; }, get next() { return next; }, get laser() { return laser; }, get state() { return state; }, get T() { return T; }, post: () => post, cam: () => cam, scene: () => scene, renderer: () => renderer, setTier, need, ORDER, get fit() { return [tier, +scale.toFixed(2), fits]; }, MAT, U,
-  snap(o) { startB = ORDER.indexOf(o.b); seed = o.seed || 3; const s = mkSection(0, 0); if (o.d) s.d = o.d; s.finish(); newRun(s); state = 'play'; screen(null); }, put(o) { const g = player, z = o.z ?? lerp(cur.z0, cur.z1, o.k || 0); Object.assign(g, { dead: null, x: o.x || 0, z, best: Math.min(g.best, z), y: o.y ?? (cur.floor(o.x || 0, z, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o.y === undefined, on: null, climb: null, fell: false }); laser.on = true; laser.z = z + (o.gap || 24); look.yaw = o.yaw || 0; look.pitch = o.pitch || 0; } };
+  snap(o) { startB = ORDER.indexOf(o.b); seed = o.seed || 3; const s = new Section(o.b,0,o.d||0,seed*131+5,o.loop||0); s.finish(); newRun(s); state = 'play'; screen(null); }, put(o) { const g = player, z = o.z ?? lerp(cur.z0, cur.z1, o.k || 0); Object.assign(g, { dead: null, x: o.x || 0, z, best: Math.min(g.best, z), y: o.y ?? (cur.floor(o.x || 0, z, 20)?.y ?? 0), vx: 0, vy: 0, vz: 0, ground: o.y === undefined, on: null, climb: null, support:null, parkour:false, launch:null, fell: false }); laser.on = true; laser.z = z + (o.gap || 24); look.yaw = o.yaw || 0; look.pitch = o.pitch || 0; } };
 addEventListener('error', e => { if (state === 'load') $('lmsg').textContent = 'Something failed while loading: ' + e.message; });
 boot();

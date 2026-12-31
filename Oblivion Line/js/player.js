@@ -8,12 +8,18 @@ const puff = sec => DUST[sec.biome] || sec.def.dust;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export class Player {
   constructor(camera, sound) { this.cam = camera; this.snd = sound; this.motion = 1; this.arms(); }
-  reset(sec) { Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, launch: null, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 }); this.y = sec.floor(0, sec.z0, 9)?.y ?? 0; this.hands.visible = true; }
+  reset(sec) { Object.assign(this, { x: 0, z: sec.z0, y: 0, vx: 0, vy: 0, vz: 0, cx: 0, crouched: false, launch: null, support: null, parkour: false, skyView: 0, crouchView: 0, ground: true, on: null, climb: null, coyote: 0, buffer: 0, air: 0, dead: null, deadT: 0, fell: false, st: 100, rest: 0, winded: false, run: 0, amt: 0, ph: 0, lastStep: 0, dip: 0, dipV: 0, eo: 0, roll: 0, lean: 0, shake: 0, back: 0, fall: 0, pump: 0, reach: 0, best: sec.z0, jumped: false, wet: 0, start: sec.z0 }); this.y = sec.floor(0, sec.z0, 9)?.y ?? 0; this.hands.visible = true; }
   get height() { return this.crouched ? 1.04 : 1.84; }
   get dist() { return Math.max(0, Math.round(-this.best)); }
-  jump() { this.buffer = .14; }
-  leave() { if (this.on) { this.cx = clamp((this.on.dx || 0) / Math.max(this.dt, .001), -12, 12) * .8; this.on.on = false; this.on = null; } else this.cx = 0; this.ground = false; }
-  stand(f, hit) { const b = f.b; if (this.on && this.on !== b) this.on.on = false; this.on = b; if (b) { b.on = true; b.dv += hit; } this.ground = true; this.cx = 0; }
+  jump() { this.buffer = this.parkour ? .17 : .14; }
+  leave() { if (this.on) { this.cx = clamp((this.on.dx || 0) / Math.max(this.dt, .001), -12, 12) * .8; this.on.on = false; this.on = null; } else if(this.support) this.cx=clamp(this.support.dx/Math.max(.001,this.dt),-2.5,2.5);
+    else if(this.ground || !this.parkour)this.cx=0;
+    this.support=null;this.ground=false;
+  }
+  stand(f, hit) {
+    this.support=f.route??null;
+    this.parkour=!!this.support?.sky;
+    const b = f.b; if (this.on && this.on !== b) this.on.on = false; this.on = b; if (b) { b.on = true; b.dv += hit; } this.ground = true; this.cx = 0; }
   die(cause, sec) { if (this.dead) return; this.dead = cause; this.deadT = 0; if (this.on) this.on.on = false; this.hitDir = Math.random() < .5 ? -1 : 1; this.snd.die(cause); if (cause === 'drown') { const lv = sec.liquid(this.x, this.z, U.uTime.value); sec.biome === 'desert' ? dust(this.x, lv, this.z, DUST.desert, 3) : splash(this.x, lv + .1, this.z, 2.5); } }
   update(dt, t, sec, laserZ, inp, yaw) {
     this.dt = dt; if (this.dead) { this.deadT += dt; return; }
@@ -22,30 +28,61 @@ export class Player {
     const route = sec.route;
     this.crouched = !!inp.crouch || route.ceiling(this.x,this.z,this.y) < this.y + 1.84;
     route.begin(this,t,dt);
+    // A launch must actually land. Hold the ordinary stamina account,
+    // including any winded state, for just the elevated traversal.
+    if(this.parkour && (!route.has(this.z) || this.y<route.high-1.18 ||
+      route.u(this.z)>route.last+.24 || route.u(this.z)<10.4))this.parkour=false;
+    const upper=this.parkour;
+    const inSpan=upper && !this.ground && route.u(this.z)>22 && route.u(this.z)<40;
+    const gravity=upper?(inSpan && low?24:26):g;
     // stamina: sprinting and jumping spend it, and running dry leaves you winded
-    const run = inp.sprint && f > .35 && !this.winded && !this.climb; if (run) { this.st -= 18 * dt; this.rest = 0; } else { this.rest += dt; if (this.rest > .4) this.st += (mv > .1 ? 25 : 36) * dt; } if (this.st <= 0) { this.st = 0; if (!this.winded) { this.winded = true; this.snd.winded(); } } if (this.winded && this.st > 30) this.winded = false; this.st = Math.min(100, this.st); this.run = damp(this.run, run ? 1 : 0, 7, dt);
+    const run = inp.sprint && f > .35 && (upper || !this.winded) && !this.climb;
+    if(!upper){
+      if (run) { this.st -= 18 * dt; this.rest = 0; } else { this.rest += dt; if (this.rest > .4) this.st += (mv > .1 ? 25 : 36) * dt; } if (this.st <= 0) { this.st = 0; if (!this.winded) { this.winded = true; this.snd.winded(); } } if (this.winded && this.st > 30) this.winded = false; this.st = Math.min(100, this.st);
+    }
+    this.run = damp(this.run, run ? 1 : 0, 7, dt);
     if (this.climb) return this.hoist(dt, sec, laserZ);
     // carried by whatever is underfoot
     if (this.ground && this.on) { this.x += this.on.dx || 0; }
-    const upper = route.has(this.z) && this.y > route.high - .42;
-    const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f < -.1 ? .72 : 1)) * mv * (this.wet > 0 ? .62 : 1) * (this.crouched ? .68 : 1), k = this.ground ? (mv > .05 ? 11 : 13) : 3.4; this.vx = damp(this.vx, dx * sp, k, dt); this.vz = damp(this.vz, dz * sp, k, dt); if (!this.ground) this.cx *= Math.exp(-dt * .9);
+    if(this.ground && this.support?.sky && !this.support.gone){
+      this.x+=this.support.dx;
+      this.y+=this.support.dy;
+    }
+    const sp = (upper ? 1.42 : 1) * (run ? SPRINT : RUN * (f < -.1 ? .72 : 1)) * mv * (this.wet > 0 ? .62 : 1) * (this.crouched ? .68 : 1), k = upper ? (this.ground?16:8.6) : this.ground ? (mv > .05 ? 11 : 13) : 3.4;
+    const current=inSpan && sec.biome==='sunken' ? .72*Math.sin(2.3*t+route.phase) : 0;
+    this.vx = damp(this.vx, dx * sp+current, k, dt);
+    this.vz = damp(this.vz, dz * sp, k, dt);
+    if (!this.ground) this.cx *= Math.exp(-dt * (upper?4:.9));
     route.thrust(this,dt,dx,-dz);
     const ox = this.x, oz = this.z; this.bumped = 0; this.x += (this.vx + this.cx) * dt; this.z += this.vz * dt; if (this.z > sec.z0 + 7) this.z = sec.z0 + 7; sec.push(this, .34, this.y, ox, oz); if (this.bumped) { const q = 1 / Math.max(dt, .001); this.vx = lerp(this.vx, clamp((this.x - ox) * q - this.cx, -10, 10), .6); this.vz = lerp(this.vz, clamp((this.z - oz) * q, -10, 10), .6); }
     // jump, with a little grace either side of the edge
-    this.buffer -= dt; this.coyote -= dt; if (this.buffer > 0 && (this.ground || this.coyote > 0)) { this.buffer = this.coyote = 0; if (this.on) this.on.dv += 2.2; const w = this.winded; this.leave(); this.vy = vj * (w ? .90 : 1); this.jumped = true; this.air = 0; this.st = Math.max(0, this.st - 11); this.rest = 0; this.dipV += 1.0; this.snd.jump(this.run); }
+    this.buffer -= dt; this.coyote -= dt;
+    const spring=this.support?.kind==='spring' && route.u(this.z)>this.support.b-1.48;
+    if (spring || (this.buffer > 0 && (this.ground || this.coyote > 0))) {
+      this.buffer = this.coyote = 0;
+      if (this.on) this.on.dv += 2.2;
+      this.leave();
+      this.vy=upper?(spring?10.45:7.85):vj*(this.winded?.90:1);
+      this.jumped=!spring; this.air=0;
+      if(!upper){this.st=Math.max(0,this.st-11);this.rest=0;}
+      this.dipV+=1;
+      if(spring)route.sound('routeFire',this.x*route.sign,route.u(this.z));
+      else this.snd.jump(this.run);
+    }
     if (this.ground) {
-      const fl = sec.floor(this.x, this.z, this.y + .48); if (fl && fl.y > this.y - .5) { const d = fl.y - this.y; if (Math.abs(d) > .07 && !(this.on && this.on === fl.b)) this.eo -= d; this.y = fl.y; if (fl.b !== this.on) this.stand(fl, .9); } else { this.leave(); this.coyote = .13; this.vy = -.4; this.jumped = false; this.air = 0; }
+      const fl = sec.floor(this.x, this.z, this.y + .48,upper?.24:.16); if (fl && fl.y > this.y - .5) { const d = fl.y - this.y; if (Math.abs(d) > .07 && !(this.on && this.on === fl.b)) this.eo -= d; this.y = fl.y; if (fl.b !== this.on || this.support!==(fl.route??null)) this.stand(fl, .9); } else { this.leave(); this.coyote = .13; this.vy = -.4; this.jumped = false; this.air = 0; }
     } else {
       this.air += dt; const py = this.y;
-      if (!this.launch?.fired) this.vy -= g * dt * (this.jumped && this.vy > 0 && !inp.hold ? 1.75 : 1);
+      if (!this.launch?.fired) this.vy -= gravity * dt * (this.jumped && this.vy > 0 && !inp.hold ? 1.75 : 1);
       this.y += this.vy * dt;
       if (this.vy>0) {
         const cap=route.ceiling(this.x,this.z,py)-this.height;
         if (this.y>cap) { this.y=Math.max(py,cap); this.vy=0; this.launch=null; }
       }
-      if (this.vy <= 0) { const fl = sec.floor(this.x, this.z, py + (route.has(this.z) ? .025 : .24)); if (fl && this.y <= fl.y + .02) { const hit = -this.vy; this.y = fl.y; this.stand(fl, Math.min(3.2, hit * .32)); this.launch=null; this.vy = 0; this.dipV -= Math.min(5.5, hit * .55); this.jumped = false; this.snd.land(sec.biome, this.kind(sec), hit); if (hit > 4) { if (fl.b && fl.b.lane && !fl.b.tile && !fl.b.hover && sec.biome !== 'space' && !sec.def) splash(this.x, sec.biome === 'ocean' ? this.y - .3 : sec.med, this.z, .3); else dust(this.x, this.y, this.z + .2, puff(sec), .5); } if (fl.b?.bounce) { fl.b.dv += 3; this.leave(); this.vy = fl.b.bounce; this.jumped = false; this.air = 0; this.snd.bounce?.(); fl.b.hop?.(); } } }
+      if (this.vy <= 0) { const fl = sec.floor(this.x, this.z, py + (upper?.115:route.has(this.z) ? .025 : .24),upper?.24:.16); if (fl && this.y <= fl.y + .02) { const hit = -this.vy; this.y = fl.y; this.stand(fl, Math.min(3.2, hit * .32)); this.launch=null; this.vy = 0; this.dipV -= Math.min(this.parkour?3.3:5.5, hit * .55); this.jumped = false; this.snd.land(sec.biome, this.kind(sec), hit); if (hit > 4) { if (fl.b && fl.b.lane && !fl.b.tile && !fl.b.hover && sec.biome !== 'space' && !sec.def) splash(this.x, sec.biome === 'ocean' ? this.y - .3 : sec.med, this.z, .3); else dust(this.x, this.y, this.z + .2, puff(sec), .5); } if (fl.b?.bounce) { fl.b.dv += 3; this.leave(); this.vy = fl.b.bounce; this.jumped = false; this.air = 0; this.snd.bounce?.(); fl.b.hop?.(); } } }
       if (!this.ground && this.vy < 2.2 && !route.has(this.z)) { const hv = Math.hypot(this.vx, this.vz), hx = mv > .1 ? dx / m * Math.max(1, m) : this.vx / (hv || 1), hz = mv > .1 ? dz / m * Math.max(1, m) : this.vz / (hv || 1), hl = Math.hypot(hx, hz) || 1; if (mv > .1 || hv > 2) for (const d of [.42, .74]) { const qx = this.x + hx / hl * d, qz = this.z + hz / hl * d, fl = sec.floor(qx, qz, this.y + 1.12, .04); if (fl && fl.y > this.y + .10 && fl.y > sec.liquid(qx, qz, t) - .2) { const tx = qx + hx / hl * .30, tz = qz + hz / hl * .30; this.climb = { t: 0, T: .15 + .19 * (fl.y - this.y), x: this.x, y: this.y, z: this.z, tx, ty: fl.y, tz, b: fl.b, ox: fl.b ? tx - fl.b.x : 0, h: fl.y - this.y, hx: hx / hl, hz: hz / hl }; this.st = Math.max(0, this.st - 5); this.rest = 0; this.snd.climb(); break; } } }
     }
+    if(this.parkour && (this.y<route.high-1.18 || route.u(this.z)>route.last+.24))this.parkour=false;
     this.hurt(t, sec, laserZ);
     // footsteps
     const v = Math.hypot(this.vx, this.vz); this.amt = damp(this.amt, this.ground ? clamp(v / RUN, 0, 1.25) : 0, 9, dt); if (this.ground && v > .6) { this.ph += v * dt / lerp(1.62, 2.35, clamp((v - RUN) / (SPRINT - RUN))) * Math.PI; const n = Math.floor(this.ph / Math.PI); if (n !== this.lastStep) { this.lastStep = n; this.snd.step(sec.biome, this.kind(sec), this.run); if (this.run > .5 && sec.biome !== 'space') dust(this.x, this.y, this.z + .1, puff(sec), .12); if (this.wet > 0) splash(this.x, sec.med + .02, this.z, .2); } }
@@ -60,7 +97,8 @@ export class Player {
   camera(dt, t, sec, look) {
     const c = this.cam, mo = this.motion; this.dipV += (-this.dip * 210 - this.dipV * 17) * dt; this.dip = clamp(this.dip + this.dipV * dt, -.9, .6); this.eo *= Math.exp(-dt * 13); this.back = damp(this.back, look.behind ? 1 : 0, 15, dt); const a = this.amt * mo * (1 + .35 * this.run), p = this.ph;
     this.crouchView = damp(this.crouchView, this.crouched ? .80 : 0, 19, dt);
-    let rx = look.pitch + this.dip * .07 * mo, ry = look.yaw + this.back * Math.PI * .97, rz = -this.lean * .016 * mo + Math.cos(p) * .0055 * a; const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p) * .026 * a, by = -Math.abs(Math.sin(p)) * .052 * a + .026 * a; let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * .115 * mo + .008 * Math.sin(t * 1.7) + (this.winded ? .016 * Math.sin(t * 9) : 0), ez = this.z - sy * bx;
+    this.skyView=damp(this.skyView,this.parkour?.19:0,6,dt);
+    let rx = look.pitch - this.skyView*mo + this.dip * .07 * mo, ry = look.yaw + this.back * Math.PI * .97, rz = -this.lean * .016 * mo + Math.cos(p) * .0055 * a; const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p) * .026 * a, by = -Math.abs(Math.sin(p)) * .052 * a + .026 * a; let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * .115 * mo + .008 * Math.sin(t * 1.7) + (this.winded && !this.parkour ? .016 * Math.sin(t * 9) : 0), ez = this.z - sy * bx;
     if (this.on && this.on.o && !this.on.tile) rz += this.on.o.rotation.z * .45 * mo; if (!this.ground && !this.climb) { rx += clamp(this.vy * .0052, -.10, .035) * mo; } if (this.climb) { const k = this.climb.t / this.climb.T; rx -= Math.sin(k * Math.PI) * .13 * mo; rz += Math.sin(k * Math.PI) * .035 * mo; }
     const s = this.shake * mo; if (s > .001) { rx += s * .010 * (Math.sin(t * 47) + .5 * Math.sin(t * 83)); ry += s * .008 * Math.sin(t * 53 + 1); rz += s * .011 * Math.sin(t * 41 + 2); ey += s * .012 * Math.sin(t * 61); } if (this.fell) this.roll = damp(this.roll, .22, 1.4, dt); rz += this.roll * (this.dead ? 0 : 1);
     if (this.dead) { const q = this.deadT, e = 1 - Math.exp(-q * 3); if (this.dead === 'drown' || this.dead === 'swept') { const lv = Math.max(-40, sec.liquid(this.x, this.z, t)); ey = lerp(ey, lv + (sec.biome === 'desert' ? .13 : -.38 - q * .3), e); rx += .34 * e; rz += .14 * Math.sin(q * 1.4); } else if (this.dead === 'void' || this.dead === 'fell') { ey -= q * 15; rz += q * .7 + this.roll; rx -= q * .22; } else if (this.dead !== 'laser') { const f = Math.min(1, q * 2.4), g = f * f; ey = lerp(ey, this.y + .30, g); rz += 1.2 * g * this.hitDir; rx += .30 * g; ex += .8 * e * this.hitDir; } }

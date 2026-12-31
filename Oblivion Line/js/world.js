@@ -182,8 +182,8 @@ const SET = {
 
 // ---------- section
 export class Section {
-  constructor(biome, s0, d, seed) {
-    this.biome = biome; this.def = DEF[biome]; this.s0 = s0; this.d = d; this.group = new THREE.Group(); this.r = rng(seed); this.t = 0; const p = plan(biome, s0, d, this.r); this.route = insertCrossing(p,s0,seed,biome,d); this.lanes = p.out; this.end = s0 + this.lanes.length; this.sets = p.sets; this.med = MED[biome]; this.ready = false; this.own = []; this.events = []; this.actors = []; this.flamePts = []; this.watchers = []; this.strips = []; this.lods = []; this.hazards = []; this.lampPts = [];
+  constructor(biome, s0, d, seed, loop=0) {
+    this.biome = biome; this.def = DEF[biome]; this.s0 = s0; this.d = d; this.group = new THREE.Group(); this.r = rng(seed); this.t = 0; const p = plan(biome, s0, d, this.r); this.route = insertCrossing(p,s0,seed,biome,d,loop); this.lanes = p.out; this.end = s0 + this.lanes.length; this.sets = p.sets; this.med = MED[biome]; this.ready = false; this.own = []; this.events = []; this.actors = []; this.flamePts = []; this.watchers = []; this.strips = []; this.lods = []; this.hazards = []; this.lampPts = [];
     this.z0 = -s0 * L; this.z1 = -this.end * L; this.gateZ = -(this.end - .5) * L - (biome === 'desert' ? 7 : this.def?.gateBack ?? 3); for (const l of this.lanes) l.z = -l.i * L; this.job = this.build();
   }
   lane(i) { return this.lanes[i - this.s0]; }
@@ -285,7 +285,13 @@ export class Section {
     if(this.route.has(z))return this.route.danger(x,y,z,this.pl?.height ?? 1.84);
     const i = Math.round(-z / L); for (let j = i - 1; j <= i + 1; j++) { const h = this.lane(j)?.hit; if (h) { const c = h(x, y, z); if (c) return c; } } return null; }
   nearMiss(x, z) { const i = Math.round(-z / L); let m = 9; for (let j = i - 1; j <= i + 1; j++) { const l = this.lane(j); if (l?.kind === 'traffic' && Math.abs(l.z - z) < 2.6) for (const p of l.items) m = Math.min(m, Math.abs(p.x - x) - p.hw); } return m; }
-  dispose() { this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); const g = o.geometry; if (g) for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute) { g.dispose(); break; } }); this.own.forEach(g => g.dispose()); this.group.removeFromParent(); }
+  dispose() {
+    this.group.removeFromParent();
+    // Three polls the compiled materials from a timer. Detach obsolete scenes
+    // immediately, then release the program handles once that poll is done.
+    if(this.compiling){this.compiling.then(()=>this.dispose());return;}
+    this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); const g = o.geometry; if (g) for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute) { g.dispose(); break; } }); this.own.forEach(g => g.dispose());
+  }
 }
 const PULSE_BASE = {
   jungle: () => A.pustule ??= asset([{ geo: merge([at(new THREE.SphereGeometry(.62, 18, 9, 0, 6.3, 0, 1.25), 0, -.18, 0, 0, 0, 0, 1, .62, 1), ...[0, 1, 2, 3, 4].map(i => at(new THREE.SphereGeometry(.2, 10, 6), Math.cos(i * 1.26) * .62, 0, Math.sin(i * 1.26) * .62, 0, 0, 0, 1, .6, 1))]), mat: MAT.fungus }]),

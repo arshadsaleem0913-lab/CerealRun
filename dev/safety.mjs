@@ -61,8 +61,11 @@ for(const b of ORDER){
     for(const [x,u,y] of [[3.6,16,-4.5],[0,10,0],[10,18,r.high]]){
       put(x,u,y);advance(1,{crouch:true},.2);assert.equal(p.dead,'laser');
     }
-    put(-10,30,r.high);
-    advance(39);assert(r.tiles.some(q=>q.gone));assert(p.y<r.high-.06 && !p.dead);
+    for(const tile of r.tiles){
+      put(tile.x,(tile.a+tile.b)/2,tile.y);
+      advance(44);
+      assert(tile.gone);assert(p.y<tile.base-.06 && !p.ground && !p.dead);
+    }
     // An unmarked hole outside the stacked stretch must stay lethal.
     const pit=s.lanes.find(l=>l.kind==='bridge');
     if(pit){

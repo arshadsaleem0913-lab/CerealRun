@@ -19,6 +19,7 @@ try{
         for(const name of modes) {
           if(name==='shortcut'&&!base.route.secret)continue;
           let out;
+          const misses=[];
           for(const delay of [0,.55,1.15,1.75,2.35,3,3.6]){
             // Start every attempt with a new layout instance and its own clocks.
             const s=new g.Section(world,0,d,seed*131+5);
@@ -27,8 +28,9 @@ try{
             Object.assign(out,{world,seed,d,fps,delay,sign:s.route.sign,remaining:s.route.end-s.gateZ});
             s.dispose();
             if(out.ok)break;
+            misses.push({delay,u:out.u,death:out.dead||'missed route'});
           }
-          results.push(out);
+          results.push({...out,misses});
         }
         base.dispose();
       }
@@ -41,4 +43,5 @@ try{
   assert(results.every(o=>o.ok&&o.remaining>20));
   assert.equal(errors.length,0);
   console.log('Offline crossing tests passed',results.length);
+  console.log('Unsuccessful attempts',results.flatMap(o=>o.misses));
 }finally{await browser.close()}
