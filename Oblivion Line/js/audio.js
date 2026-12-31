@@ -18,6 +18,19 @@ export class Sound {
     this.hiss(2450,240,.53,.36,1.15,1,.025);
     this.hiss(370,85,.44,.42,1,0,.046);
   }
+  vineWake(v,p) {
+    this.hiss(410,2380,.71,.72*v,1.3,1,.19,p);
+    for(let i=0;i<3;i++)this.tone(116+i*19,62,.22,.32*v,'triangle',1,i*.12,.022,p);
+  }
+  vineStrike(v,p) {
+    this.hiss(920,5100,.24,.73*v,2,1,.015,p);
+    this.tone(1180,385,.20,.21*v,'sine',1,0,.009,p);
+  }
+  vineBite(v,p) {
+    this.hiss(4200,66,.22,.93*v,.91,1,.004,p);
+    this.tone(174,34,.29,.85*v,'triangle',1,0,.003,p);
+    this.hiss(710,155,.29,.47*v,1.6,1,.06,p,.045);
+  }
   routeAlarm(v,p) {
     this.hiss(460,1950,.46,.54*v,1.4,1,.18,p);
     for(const delay of [0,.14])this.tone(540,185,.18,.22*v,'triangle',1,delay,.012,p);

@@ -16,6 +16,10 @@ Press crouch once at sprint speed for a 0.56 s slide. It uses existing momentum.
 
 At the road exit, steer between the moving pillars and pick a side. Blue downward arrows mark the slide or duck lane, and red upward arrows mark the jump lane. The same blue cue appears on the final high landing. Look for amber bands on broken tree bridges in The Drowned Wood.
 
+### Drowned Wood blooms
+
+The first two surface barricades in The Drowned Wood are replaced by a hanging bloom and a lateral bite. Watch for the amber warning and listen for the rustle. The jaws and HUD turn blue as the attack locks. Tap C, Left Ctrl or Crouch within the next 0.43 s. This timed dodge works without sprinting or stamina. A slide lowers the player to 0.80 m, below the 0.92 m bite. A held crouch alone is 1.04 m tall. A quick sidestep can also leave the locked bite area.
+
 ## Crimson Ascent
 
 | Incoming charm | Response |
@@ -47,6 +51,8 @@ Run the following from this directory with Chrome installed. Browser tests use a
 - `node replay.mjs` plays the inputs in `run-*.json` through the bundled game's simulation from spawn to the next world. Each run starts at simulation time zero. The recorded inputs use a 25 ms tick.
 - `node offline-crossings.mjs` runs the branch tests against the standalone HTML. It starts at the approach, plays inputs through the crossing, and verifies the return to the road. It saves detailed results in `crossings.json`.
 - `node keys.mjs` uses discrete keyboard events for both high lines on four Bone Waste layouts in Chrome.
+- `node blooms.mjs` checks tracking, locked aim, vertical separation and early, late and missed reactions at three tick rates.
+- `node bloom-view.mjs` follows both bites in Chrome. Supply an output directory to capture the charge, lock, strike and snap.
 - `node road.mjs` checks the outer edges of the road, moving pillars, fatal bar contacts, slide speed and jump cancellation.
 - `node wood-bridge.mjs` compares the rendered trunk bounds with their support, samples across each log and jumps the breaks at three tick rates with moving rams.
 - `node movement.mjs` tests depleted stamina, buffered and late jumps, air reversal, moving platforms, disappearing spans, falls and laser contact.

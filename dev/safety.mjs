@@ -43,8 +43,9 @@ for(const b of ORDER){
     advance(20,{f:1});assert(!p.crouched);
     // The same x,z must distinguish the beam on the road and the player beneath it.
     const o=r.traps.find(q=>q.kind==='sweep'&&!q.side);
-    const tz=r.origin-o.u;
-    for(let i=0;i<120;i++){
+    if(!o)assert.equal(r.blooms.length,2);
+    for(let i=0;o && i<120;i++){
+      const tz=r.origin-o.u;
       r.update(i*.033,.033,p);
       const x=o.cx*r.sign;
       assert.equal(s.danger(x,0,tz),'sweepRoute');

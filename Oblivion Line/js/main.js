@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse
 document.body.classList.toggle('touch', touch);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('oblivion.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oblivion.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchMedia('(prefers-reduced-motion:reduce)').matches, world: 'jungle' }, store.get('opt', {}));
-const WHY = { roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
+const WHY = { flytrap:'Swallowed by the bloom', roadGuard:'Caught in the crush', skyStrike:'Knocked from the heights', crossfire:'Caught in crossfire', crushedBelow:'Buried alive', blades:'Cut apart', sweepRoute:'Cut down', surge:'Overtaken', ambush:'Caught below', drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
 
 let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stormT = 4, stare = 0, zoom = 0; const lamps = [];
@@ -44,9 +44,10 @@ const mkSection = (n, s0) => new Section(ORDER[(startB + n) % ORDER.length], s0,
 function show(sec) {
   cur = sec;
   $('omen').hidden = true;
+  $('crouch').classList.remove('biteCue');
   $('crouch').hidden = false;
   $('routeHint').hidden = true;
-  held.duck = held.ctrl = held.finger = 0;
+  held.duck = held.ctrl = held.finger = held.biteTap = 0;
   $('crouch').setAttribute('aria-pressed', 'false');
   scene.add(sec.group); sec.group.visible = true; setSky(sec.biome, scene, sun, hemi); fx.weather.set(sec.biome); snd.world(sec.biome); bolt.w = 0; titanFlash.value = 0; const f = ENV[sec.biome].flame; flameCol.value.setRGB(...f); MAT.fc.value.setRGB(...f); lamps.forEach(l => { l.color.setRGB(...f); l.userData.p = null; }); cur.pl = player; MAT.glyph.setRGB(...(sec.def?.glyph ? sec.def.glyph : sec.biome === 'space' ? [.5, .6, 3] : sec.biome === 'ocean' ? [.2, 1.8, 1] : [2.0, .42, .10])); MAT.eelGlow.setRGB(...(sec.biome === 'space' ? [.5, .6, 3] : [.25, 1.7, 1.1])); stare = 0; }
 function compile(sec) {
@@ -72,7 +73,7 @@ let cardTO; function card() { $('cardt').textContent = NAMES[cur.biome]; $('card
 function screen(s) { for (const k of ['menu', 'pause', 'over']) $(k).hidden = k !== s; $('hud').hidden = !!s; }
 
 // ---------- what each event in the world sounds and feels like
-const EV = { routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
+const EV = { vineWake:[35,0], vineStrike:[23,.08], vineBite:[17,.32], routeAlarm:[24,0], routeShot:[18,.06], routeWind:[26,0], routeFire:[30,.27], routeHint:[15,0], blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4] };
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
 function events() {
   const g = player; for (const e of cur.events) {
@@ -94,7 +95,8 @@ function step(dt) {
   T += dt; U.uTime.value = T; const g = player, playing = state === 'play'; cam.getWorldDirection(camDir); cur.eye = camDir; cur.px = g.x; cur.update(T, dt, g.z);
   if (playing) {
     runT += dt; inp.f = clamp((held.f ? 1 : 0) - (held.b ? 1 : 0) + stick.y, -1, 1); inp.r = clamp((held.r ? 1 : 0) - (held.l ? 1 : 0) + stick.x, -1, 1); inp.sprint = !!(held.s || stick.run); inp.hold = !!held.j;
-    inp.crouch = !!(held.duck || held.ctrl || held.finger);
+    inp.crouch = !!(held.duck || held.ctrl || held.finger || held.biteTap);
+    held.biteTap=0;
     g.update(dt, T, cur, laser.z, inp, look.behind ? look.yaw : look.yaw); if (!g.dead && g.z < cur.gateZ) enterNext();
     if (g.z < g.start - 3) laser.on = true; if (laser.on && !g.dead) { const v = 2.7 + Math.min(2.3, g.dist * .0032) - (runT < 8 ? .7 : 0); laser.z -= v * dt; laser.z = Math.min(laser.z, g.z + 36); } else if (g.dead) laser.z -= (g.dead === 'laser' ? 9 : 5) * dt;
     const nm = !g.dead ? cur.nearMiss(g.x, g.z) : 9; if (nm < 1.3 && T - lastHit > .6) { lastHit = T; snd.whoosh(clamp(1.4 - nm)); g.shake = Math.max(g.shake, .6); }
@@ -104,7 +106,9 @@ function step(dt) {
   events(); const gap = laser.z - g.z, dg = playing || state === 'pause' ? smooth(17, 2.5, gap) : 0, f = post.fx; laser.update(dt, g.x, g.z); g.shake = Math.max(dg * .9, g.shake - dt * 2.0); g.danger = dg;
   f.danger += (dg * (g.dead ? .4 : 1) - f.danger) * Math.min(1, dt * 6); f.speed += ((opt.mot ? g.run * g.amt * .75 + (g.fell ? .8 : 0) : 0) - f.speed) * Math.min(1, dt * 6); f.hit = Math.max(0, f.hit - dt * 1.6); flash = Math.max(0, flash - dt * (g.dead ? 1.5 : .75)); f.flash = flash * flash;
   if (g.dead && !g.felt) { g.felt = 1; if (g.dead === 'laser') { f.flashCol.setRGB(1, .30, .16); flash = 1.35; } else if (!/drown|swept|void|fell/.test(g.dead)) { f.hit = 1; g.shake = 3; if (/lightning|plasma|geyser/.test(g.dead)) { f.flashCol.setRGB(.9, .95, 1); flash = 1; } } } if (!g.dead) g.felt = 0;
-  const wet = g.dead && /drown|swept/.test(g.dead) && cur.biome !== 'desert'; f.water += ((wet ? 1 : 0) - f.water) * Math.min(1, dt * 9); f.fade += ((g.dead ? smooth(.8, 2.1, g.deadT) * .62 : 0) - f.fade) * Math.min(1, dt * 5);
+  const wet = g.dead && /drown|swept/.test(g.dead) && cur.biome !== 'desert'; f.water += ((wet ? 1 : 0) - f.water) * Math.min(1, dt * 9); const swallowed=g.dead==='flytrap';
+  const fade=swallowed?smooth(.16,.44,g.deadT):g.dead?smooth(.8,2.1,g.deadT)*.62:0;
+  f.fade+=(fade-f.fade)*Math.min(1,dt*(swallowed?15:5));
   lightFlames(dt); gaze(dt); snd.update(T, dg, playing && !g.dead, playing ? Math.hypot(g.vx, g.vz, g.vy) : 0, f.mad); return gap;
 }
 // An off-screen caster gets the same readable tell as one in front of the camera.
@@ -127,8 +131,24 @@ function omen(g) {
   const k = w.charge !== undefined ? .4 * w.charge : .4 + .6 * clamp(1 - w.eta / 1.7);
   $('meter').firstChild.style.transform = 'scaleX(' + k + ')';
 }
+function bloomOmen(g){
+  const o=$('omen'),b=cur.route.bloomCue;
+  o.hidden=!b || !!g.dead;
+  const now=!o.hidden && b.locked;
+  $('crouch').classList.toggle('biteCue',now);
+  if(o.hidden)return;
+  o.dataset.type='bloom';
+  o.classList.toggle('now',now);
+  const direction=b.overhead?'Above':b.side*cur.route.sign<0?'‹ Left':'Right ›';
+  const label=direction+' · '+(touch?'Tap Crouch':'C / Ctrl');
+  const action=now?'Slide now':'Get ready';
+  if($('bearing').textContent!==label)$('bearing').textContent=label;
+  if($('action').textContent!==action)$('action').textContent=action;
+  $('meter').firstChild.style.transform='scaleX('+b.charge+')';
+}
 let hudT = 0;
 function hud(gap) { const g = player; if (cur.biome === 'heaven') omen(g);
+  if(cur.route.blooms)bloomOmen(g);
   const stamina=$('st');
   stamina.firstChild.style.width=(g.parkour?100:g.st)+'%';
   const mode=g.parkour?'bar free':g.winded?'bar dry':'bar';
@@ -158,6 +178,7 @@ addEventListener('keydown', e => {
   const crouch = crouchKey(e.code);
   if (crouch && state === 'play') {
     e.preventDefault();
+    if(!e.repeat && cur.route.bloomCue?.locked)held.biteTap=1;
     held[crouch] = 1;
     return;
   }
@@ -183,6 +204,7 @@ duckButton.addEventListener('pointerdown', e => {
   if (duckButton.hasPointerCapture?.(e.pointerId) === false) {
     try { duckButton.setPointerCapture(e.pointerId); } catch { }
   }
+  if(cur.route.bloomCue?.locked)held.biteTap=1;
   held.finger = 1;
   duckButton.setAttribute('aria-pressed', 'true');
 });

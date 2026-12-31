@@ -5,6 +5,7 @@ import { fx } from './fx.js';
 import { planSky, moveSky, skyHint } from './parkour.js';
 import { planAttacks, updateAttacks, encounterHit, warning } from './encounters.js';
 import { planCrossingTraps, moveCrossingTraps, crossingHit, crossingHint } from './crossingTraps.js';
+import { plantBlooms, moveBlooms, bloomHit } from './blooms.js';
 import { dressCrossing } from './routeArt.js';
 
 export const themes = {
@@ -82,9 +83,11 @@ class Crossing {
     planAttacks(this,random);
     if(this.secret)pad(7.05,26,bottom);
     this.traps.push({kind:this.theme[3],x:4.22,u:19.6,y:bottom});
-    // A continuous first hurdle closes the old straight run along either wall.
-    this.box(-13.5,13.5,16.5,17.25,.72,.72,'hurdle');
-    this.traps.push({kind:'sweep',x:0,u:30,y:0,side:0});
+    if(this.biome==='jungle')plantBlooms(this);
+    else{
+      this.box(-13.5,13.5,16.5,17.25,.72,.72,'hurdle');
+      this.traps.push({kind:'sweep',x:0,u:30,y:0,side:0});
+    }
     this.box(-13.5,1.5,37.6,38.35,.75,.75,'hurdle');
     this.box(5.25,13.5,37.6,38.35,.75,.75,'hurdle');
     planCrossingTraps(this,random);
@@ -125,6 +128,7 @@ class Crossing {
     moveSky(this,t,p,u);
     updateAttacks(this,t,p,u,x);
     moveCrossingTraps(this,t,p,u,x);
+    if(this.blooms)moveBlooms(this,t,dt,p,u,x);
     for(const pad of this.pads){
       const close=p && Math.abs(p.y-pad.y)<1.5 && u>pad.u-9 && u<pad.u+1 && Math.abs(x-pad.x)<5;
       if(close && !pad.near)this.sound('routeHint',pad.x,pad.u);
@@ -190,7 +194,7 @@ class Crossing {
       if(Math.abs(a)>o.dx+.25 || Math.abs(b)>o.dz+.26 || y>=o.top || y+height<=o.low || o.top-o.low<.08)continue;
       return o.kind==='sweep'?'sweepRoute':'routeTrap';
     }
-    return crossingHit(this,x,y,u,height) || encounterHit(this,x,y,u,height);
+    return (this.blooms && bloomHit(this,x,y,u,height)) || crossingHit(this,x,y,u,height) || encounterHit(this,x,y,u,height);
   }
   begin(p,t,dt){
     if(!this.has(p.z)){p.launch=null;return;}

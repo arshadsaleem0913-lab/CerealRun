@@ -48,8 +48,8 @@ export function sim(seed, d=0, world='heaven') {
     if(on)laser=Math.min(p.z+36,laser-(2.7+Math.min(2.3,p.dist*.0032)-(t<8?.7:0))*DT);
     s.events.length=0;
   }
-  const affects=[...(s.casters||[]), ...s.lanes, ...s.lanes.flatMap(l=>l.items),...s.sets.flatMap(a=>a.tiles||[]),...s.route.tiles,...s.route.pads];
-  const fields=['ready','last','fired','x','y','z','top','dip','dv','dx','t','held','sunk','rest','on','gone','n','cx','down','visible'];
+  const affects=[...(s.casters||[]), ...s.lanes, ...s.lanes.flatMap(l=>l.items),...s.sets.flatMap(a=>a.tiles||[]),...s.route.tiles,...s.route.pads,...(s.route.blooms||[])];
+  const fields=['start','aimX','aimU','locked','snapped','active','eta','ready','last','fired','x','y','z','top','dip','dv','dx','t','held','sunk','rest','on','gone','n','cx','down','visible'];
   const attrs=affects.map(o=>fields.filter(k=>k in o || ('dip' in o && ['t','on','held','rest','gone'].includes(k)) || (o.kind&&['n','cx','down'].includes(k))));
   const copyShot=q=>({...q,prev:q.prev.clone(),pos:q.pos.clone()});
   function save(){

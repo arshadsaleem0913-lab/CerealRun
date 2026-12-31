@@ -1,6 +1,7 @@
 // Route architecture. Static pieces are batched per geometry and material.
 // Coordinates are local to the crossing, with +x toward the hidden shaft.
 import { THREE as T, MDL, FAR, M, m4, clamp, smooth, rng } from './core.js';
+import { growBlooms } from './bloomArt.js';
 import { armEncounters } from './hazardArt.js';
 import { fx } from './fx.js';
 const palette={
@@ -194,6 +195,7 @@ export function dressCrossing(r,S){
   }
   const pool=mesh(root,cube,magma,5.5+1.4*r.pool.side,-4.5,-(r.pool.a+r.pool.b)/2,3.7,.25,r.pool.b-r.pool.a);
   pool.visible=r.pool.enabled;
+  const animateBlooms=r.blooms && growBlooms(r,{own,root,group,mesh,put,line,stone,drum,ball,ring,blue,wall});
   const animateAttacks=armEncounters(r,{root,group,mesh,box,put,world,cube,ball,drum,tip,gem,ring,
     deck,pale,metal,dark,glow,red,blue,gold});
   // A suspended roadway with a different load-bearing structure in each world.
@@ -341,6 +343,7 @@ export function dressCrossing(r,S){
     if(world==='grid')signal.emissiveIntensity=1.95+.85*Math.sin(t*14)+.5*Math.sin(t*31.3);
     pool.position.y=r.pool.y-.125;
     animateAttacks(t,p);
+    animateBlooms?.(t,p);
     for(const b of r.surfaces)if(b.mesh){
       b.mesh.visible=!b.gone; b.mesh.position.y=b.y;
       b.mesh.position.x=b.x;

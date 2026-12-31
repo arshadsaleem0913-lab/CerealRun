@@ -61,6 +61,10 @@ export function runTrial(s,p,name,delay=0,dt=.025,full=true,log=false){
         if(!high && u>gate.end-1.85 && u<gate.end-1.2 && p.ground)jump=true;
       }
     }
+    if(r.blooms && (name==='middle'||name==='miss') && u<33.5){
+      jump=false;
+      duck=!!r.bloomCue?.locked && r.bloomCue.eta<.26;
+    }
     if(s.warning?.eta<=.48 && p.y>-.6 && p.y<2){
       if(s.warning.type==='high')duck=true;
       if(s.warning.type==='low' && s.warning.eta<.32 && p.ground)jump=true;

@@ -16,6 +16,7 @@ for(const world of ORDER){
     p.reset(s);
     Object.assign(p,{x:x*r.sign,z:r.origin-u,y,vz:-9});
     t=0;
+    for(const b of r.blooms||[])Object.assign(b,{start:null,locked:false,snapped:false,active:false});
   }
   function run(n,duck=false,sprint=true){
     for(let j=0;j<n&&!p.dead;j++){
@@ -25,9 +26,13 @@ for(const world of ORDER){
     }
   }
   for(const x of [-12.85,-7,0,7,12.85]){
-    start(x,10);
-    run(70);
-    assert(r.u(p.z)<16.5 && !p.dead,'straight through first hurdle');
+    if(r.blooms){
+      start(x,3);run(110);
+      assert.equal(p.dead,'flytrap');
+    }else{
+      start(x,10);run(70);
+      assert(r.u(p.z)<16.5 && !p.dead,'straight through first hurdle');
+    }
   }
   start(0,c.gate-6);run(55);
   assert.equal(p.dead,'roadGuard');

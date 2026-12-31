@@ -82,5 +82,35 @@ try{
   console.log('Sprint stick with crouch',slide);
   assert(slide.passed && !slide.dead && slide.speed>10);
   await touch('touchCancel');
+  // A tap can start and finish between frames on a busy device.
+  await page.evaluate(async()=>{
+    const g=GAME;
+    await g.need('jungle');
+    g.snap({b:'jungle',seed:5});
+    g.put({x:0,z:g.cur.route.origin-3});
+    g.p.ground=true;
+  });
+  await touch('touchStart',{...running,y:304});
+  await touch('touchMove',running);
+  for(let i=0;i<2;i++){
+    const ready=await page.evaluate(i=>{
+      const g=GAME,b=g.cur.route.blooms[i];
+      for(let j=0;j<260 && b.eta>.27 && !g.p.dead;j++)g.hud(g.step(1/60));
+      return [document.querySelector('#action').textContent,document.querySelector('#crouch').classList.contains('biteCue')];
+    },i);
+    console.log('Approach',i,ready,await page.evaluate(i=>[GAME.cur.route.blooms[i].eta,GAME.cur.route.u(GAME.p.z),GAME.stick.y,GAME.p.dead],i));
+    assert.deepEqual(ready,['Slide now',true]);
+    const tap={id:2,x:rects[3].x+37,y:rects[3].y+37};
+    await touch('touchStart',running,tap);
+    await touch('touchEnd',tap);
+    const escaped=await page.evaluate(i=>{
+      const g=GAME;
+      for(let j=0;j<26;j++)g.hud(g.step(1/60));
+      return !g.p.dead && g.p.height===.80 && g.cur.route.blooms[i].snapped;
+    },i);
+    assert(escaped,'touch bite '+i);
+  }
+  await touch('touchCancel');
+  console.log('Both bloom warnings, lit Crouch button and quick taps passed');
   assert.equal(errors.length,0);
 }finally{await browser.close()}

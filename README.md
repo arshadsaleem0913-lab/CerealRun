@@ -14,7 +14,9 @@ At sprint speed, tap **C** or **Left Ctrl** to slide. On touch, push the stick t
 
 **Gold lifts** lead to two elevated parkour lines. When the stamina bar turns gold and shows ∞, hold sprint and aim for the next rim. Jump at the paired gold marks. Ride a spring straight through its glowing rings. If you miss, try to land back on the road.
 
-**On the road**, jump the first barricade, duck the sweep and watch for the opening in the second barricade. Follow the gold arrows through the moving pillars. At the split, jump over red or slide under blue. Both upper routes also have a blue overhead sweep on the last landing.
+**In The Drowned Wood**, a hanging plant and a second plant at the roadside track you. Wait through the amber warning. Tap **C**, **Left Ctrl** or **Crouch** as the jaws glow blue and **Slide now** appears. You can dodge even when winded. Holding crouch from the start leaves you too tall.
+
+**On the other roads**, jump the first barricade, duck the sweep and watch for the opening in the second barricade. Follow the gold arrows through the moving pillars. At the split, jump over red or slide under blue. Both upper routes also have a blue overhead sweep on the last landing.
 
 **Blue openings** lead to the tunnels. Duck under the first lintel, then listen for a two-part warning. Watch the floor and the direction cue for incoming traps. The blue trail returns to the road. A gold lift under a skylight takes you to the final high landing.
 

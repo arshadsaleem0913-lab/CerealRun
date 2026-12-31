@@ -31,10 +31,16 @@ Separate full-length runs went from spawn through the exit gate in each world us
 - Discrete keyboard events in the standalone game cleared both high lines in The Bone Waste on seeds 3, 5, 8 and 11 at difficulty 1.8. The controller adjusted its steering every 100 ms.
 - Chrome with software WebGL at the low tier, 640 × 360, seed 5 in The Bone Waste, counted 362, 335 and 328 draw calls on approach, above and below. The previous parkour build counted 344, 289 and 282 at the same three views. The additional hazards increased triangle counts by less than 1% in these views. Median times for the route update and collision queries were 6.7, 7.3 and 5.4 microseconds on the last run. Frame rates on physical GPUs and phones remain unmeasured.
 
+## Drowned Wood ambushes
+
+The two tracking bites now take the place of the first hurdle and the central sweeping beam. In the original input replay the runner jumped and was caught by the first plant. With timed dodges the updated seed 5 recording cleared the world in the offline HTML. All four offline middle-route cases used two slides.
+
+Separate checks covered both plants, three difficulty settings, 40/60/90 Hz physics steps and running, sprinting and winded players. The warning preceded the blue cue by at least 0.8 s. The bite landed 0.43 s after aim locked, with a 0.095 s contact window. All 162 timed slide attempts and 54 late sidesteps cleared. The plants caught all 108 early or missed reactions. The checks also verified cover below the road and clearance on the canopy. These are automated input checks.
+
 ## Main floor, slides and log bridges
 
 - All 64 high-route crossing runs used a slide. All eight discrete keyboard runs slid beneath the high bar. The touch test also cleared it using the sprint stick and Crouch button in Chrome emulation.
-- Negative tests in each world ran straight into the moving pillars and the overhead sweeps, attempted a slide through the low bar and tried to run past the first barricade at five positions. The first barricade blocked every attempt. The pillars, standing hits and low-bar contacts were lethal. A slide passed under the high bars and a jump interrupted a slide.
+- Negative tests in each world ran straight into the moving pillars and the overhead sweeps, attempted a slide through the low bar and tried to run past the first barricade at five positions. The first barricade blocked every attempt in the seven worlds that use it. The first tracking bite caught the undefended runner in The Drowned Wood. The pillars, standing hits and low-bar contacts were lethal. A slide passed under the high bars and a jump interrupted a slide.
 - In The Drowned Wood an early measurement found a 12 m collision box with 22.87 m of rendered bark. The correction keeps each cross-section perpendicular to the length axis, then adds the bend. Tests compared actual transformed mesh bounds to the walkable surfaces and checked 12,960 support points on 15 broken bridges and five intact ones. All 45 jumps across the deliberate gaps cleared with the rams moving, trying different start times at 40, 60 and 90 Hz.
 
 ## Failures during development

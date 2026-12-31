@@ -15,13 +15,16 @@ export class Player {
     // before touchdown is buffered, but holding crouch never chains slides.
     const duck=!!inp.crouch;
     const sprint=inp.sprint && forward>.35 && (!this.winded || this.parkour);
+    // A telegraphed bite permits a low dodge even while winded. It adds
+    // no speed and still needs a fresh press in the indicated window.
+    const dodge=route.bloomCue?.locked && duck && !this.duckHeld;
     this.slideReady=Math.max(0,this.slideReady-dt);
     this.slideBuffer=duck && !this.duckHeld && sprint ? .18 : Math.max(0,this.slideBuffer-dt);
     this.duckHeld=duck;
     this.slide=Math.max(0,this.slide-dt);
     if(!this.ground || this.climb || this.buffer>0 || forward<-.15)this.slide=0;
-    else if(this.slideBuffer>0 && !this.slideReady && sprint && !this.launch &&
-            Math.hypot(this.vx,this.vz)>6.25){
+    else if(dodge || (this.slideBuffer>0 && !this.slideReady && sprint && !this.launch &&
+            Math.hypot(this.vx,this.vz)>6.25)){
       this.slide=.56;
       this.slideBuffer=0;
       this.slideReady=.94;
@@ -124,7 +127,9 @@ export class Player {
     let rx = look.pitch - this.skyView*mo + this.dip * .07 * mo, ry = look.yaw + this.back * Math.PI * .97, rz = (this.slideView*.038-this.lean*.016) * mo + Math.cos(p) * .0055 * a; const cy = Math.cos(ry), sy = Math.sin(ry), bx = Math.cos(p) * .026 * a, by = -Math.abs(Math.sin(p)) * .052 * a + .026 * a; let ex = this.x + cy * bx, ey = this.y + this.eo + 1.68 - this.crouchView + by + this.dip * .115 * mo + .008 * Math.sin(t * 1.7) + (this.winded && !this.parkour ? .016 * Math.sin(t * 9) : 0), ez = this.z - sy * bx;
     if (this.on && this.on.o && !this.on.tile) rz += this.on.o.rotation.z * .45 * mo; if (!this.ground && !this.climb) { rx += clamp(this.vy * .0052, -.10, .035) * mo; } if (this.climb) { const k = this.climb.t / this.climb.T; rx -= Math.sin(k * Math.PI) * .13 * mo; rz += Math.sin(k * Math.PI) * .035 * mo; }
     const s = this.shake * mo; if (s > .001) { rx += s * .010 * (Math.sin(t * 47) + .5 * Math.sin(t * 83)); ry += s * .008 * Math.sin(t * 53 + 1); rz += s * .011 * Math.sin(t * 41 + 2); ey += s * .012 * Math.sin(t * 61); } if (this.fell) this.roll = damp(this.roll, .22, 1.4, dt); rz += this.roll * (this.dead ? 0 : 1);
-    if (this.dead) { const q = this.deadT, e = 1 - Math.exp(-q * 3); if (this.dead === 'drown' || this.dead === 'swept') { const lv = Math.max(-40, sec.liquid(this.x, this.z, t)); ey = lerp(ey, lv + (sec.biome === 'desert' ? .13 : -.38 - q * .3), e); rx += .34 * e; rz += .14 * Math.sin(q * 1.4); } else if (this.dead === 'void' || this.dead === 'fell') { ey -= q * 15; rz += q * .7 + this.roll; rx -= q * .22; } else if (this.dead !== 'laser') { const f = Math.min(1, q * 2.4), g = f * f; ey = lerp(ey, this.y + .30, g); rz += 1.2 * g * this.hitDir; rx += .30 * g; ex += .8 * e * this.hitDir; } }
+    if (this.dead) { const q = this.deadT, e = 1 - Math.exp(-q * 3); if (this.dead === 'drown' || this.dead === 'swept') { const lv = Math.max(-40, sec.liquid(this.x, this.z, t)); ey = lerp(ey, lv + (sec.biome === 'desert' ? .13 : -.38 - q * .3), e); rx += .34 * e; rz += .14 * Math.sin(q * 1.4); } else if (this.dead === 'void' || this.dead === 'fell') { ey -= q * 15; rz += q * .7 + this.roll; rx -= q * .22; } else if(this.dead==='flytrap'){
+      ey=lerp(ey,1.65,smooth(0,.16,q));rx*=1-e;ry*=1-e;rz+=.11*e*mo;
+    } else if (this.dead !== 'laser') { const f = Math.min(1, q * 2.4), g = f * f; ey = lerp(ey, this.y + .30, g); rz += 1.2 * g * this.hitDir; rx += .30 * g; ex += .8 * e * this.hitDir; } }
     if(!this.dead) ey=Math.min(ey,sec.route.ceiling(this.x,this.z,this.y)-.10);
     c.position.set(ex, ey, ez); c.rotation.set(clamp(rx, -1.5, 1.5), ry, rz, 'YXZ'); this.pose(dt, t, rx);
   }
