@@ -43,7 +43,12 @@ export function dressCrossing(r,S){
     const batch=batches.get(key);
     (underRoad?batch.interior:batch.list).push(m4(x,y,-u,rx,ry,rz,sx,sy,sz));
   }
-  const box=(mat,...args)=>put(cube,mat,...args);
+  // The laser heaves vertices near its front. A single long face interpolates
+  // that displacement all the way to the far end, burying road markings.
+  // Keep the deformation local without adding joints or changing support.
+  const longBox=own(new T.BoxGeometry(1,1,1,1,1,Math.ceil(r.length/1.5)));
+  const box=(mat,x,y,u,w,height,len,...angles)=>
+    put(len>5?longBox:cube,mat,x,y,u,w,height,len,...angles);
   const model=(id,mat,...a)=>put(FAR[id]||MDL[id],mat,...a);
   function line(mat,a,b,r,geo=drum){
     const dir=V(b[0]-a[0],b[1]-a[1],a[2]-b[2]);
@@ -139,7 +144,10 @@ export function dressCrossing(r,S){
       continue;
     }
     const mat=kind==='wall'?wall:kind==='road'?wall:kind==='lintel'?pale:deck;
-    box(mat,x,y-b.h/2,u,w,b.h,len);
+    // End the tunnel walls inside the deck instead of drawing a second
+    // top face exactly level with the road.
+    const inset=kind==='wall'?.35:0;
+    box(mat,x,y-(b.h+inset)/2,u,w,b.h-inset,len);
     if(kind==='road'||kind==='landing'||kind==='vault'){
       const spacing=world==='ocean'||world==='jungle'?.56:2.15;
       for(let c=a+.07;c<b.b;c+=spacing)box(dark,x,y+.003,c,w,.007,.024);

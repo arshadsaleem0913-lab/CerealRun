@@ -20169,7 +20169,8 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
       const batch = batches.get(key);
       (underRoad ? batch.interior : batch.list).push(m4(x2, y2, -u2, rx, ry, rz, sx, sy, sz));
     }
-    const box = (mat2, ...args) => put(cube, mat2, ...args);
+    const longBox = own(new three_module_min_exports.BoxGeometry(1, 1, 1, 1, 1, Math.ceil(r2.length / 1.5)));
+    const box = (mat2, x2, y2, u2, w2, height, len, ...angles) => put(len > 5 ? longBox : cube, mat2, x2, y2, u2, w2, height, len, ...angles);
     const model = (id2, mat2, ...a2) => put(FAR[id2] || MDL[id2], mat2, ...a2);
     function line(mat2, a2, b2, r3, geo = drum) {
       const dir = V6(b2[0] - a2[0], b2[1] - a2[1], a2[2] - b2[2]);
@@ -20279,7 +20280,8 @@ void main(){ gl_FragColor=vec4(max(world(normalize(d)),0.),1.); }` });
         continue;
       }
       const mat2 = kind === "wall" ? wall : kind === "road" ? wall : kind === "lintel" ? pale : deck;
-      box(mat2, x2, y2 - b2.h / 2, u2, w2, b2.h, len);
+      const inset = kind === "wall" ? 0.35 : 0;
+      box(mat2, x2, y2 - (b2.h + inset) / 2, u2, w2, b2.h - inset, len);
       if (kind === "road" || kind === "landing" || kind === "vault") {
         const spacing = world === "ocean" || world === "jungle" ? 0.56 : 2.15;
         for (let c3 = a2 + 0.07; c3 < b2.b; c3 += spacing) box(dark, x2, y2 + 3e-3, c3, w2, 7e-3, 0.024);
